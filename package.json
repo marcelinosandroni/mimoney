@@ -29,6 +29,7 @@
     "mcp:token": "node scripts/mcp-token.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "class-variance-authority": "^0.7.1",
