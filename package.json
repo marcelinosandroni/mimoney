@@ -24,7 +24,8 @@
     "test:e2e:ui": "playwright test --ui",
     "env:check": "node --conditions=react-server src/lib/server/env.ts",
     "mcp": "node src/lib/mcp/stdio.ts",
-    "mcp:smoke": "node scripts/mcp-smoke.ts"
+    "mcp:smoke": "node scripts/mcp-smoke.ts",
+    "mcp:token": "node scripts/mcp-token.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
