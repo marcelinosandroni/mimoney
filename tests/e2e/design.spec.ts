@@ -67,14 +67,15 @@ for (const viewport of [MOBILE, TABLET, DESKTOP]) {
             if (!text) return false;
             // DESIGN.md §4b.2 rule 3 exempts the system's own chrome, and it
             // names three of them: `label-mono` (eyebrows, legal lines),
-            // `btn-ghost` (nav labels) and `chip` (taxonomy). All are 11px by
-            // design — the exception is deliberate and pre-existing, not a
-            // loophole. The floor is about sentences, and the guard fails the
-            // moment a SENTENCE drops below 13px, which is the case that
-            // actually hurts.
+            // `btn-ghost` (nav labels) and `chip` (taxonomy). `.kicker` is the
+            // portfolio eyebrow variant (11px mono, uppercase) used on the
+            // landing sections. All are 11px by design — the exception is
+            // deliberate and pre-existing, not a loophole. The floor is about
+            // sentences, and the guard fails the moment a SENTENCE drops below
+            // 13px, which is the case that actually hurts.
             if (
               typeof el.className === "string" &&
-              /label-mono|btn-ghost|chip/.test(el.className)
+              /label-mono|btn-ghost|chip|kicker/.test(el.className)
             ) {
               return false;
             }

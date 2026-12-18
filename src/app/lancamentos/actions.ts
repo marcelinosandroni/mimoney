@@ -38,6 +38,30 @@ function revalidateLedger(): void {
 }
 
 /**
+ * The manual form lists categories from both directions, so compare the
+ * chosen category with the transaction direction before writing — same rule
+ * the MCP write tools enforce.
+ */
+async function validateCategoryDirection(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  categoryId: string | null,
+  direction: "in" | "out",
+): Promise<string | null> {
+  if (!categoryId) return null;
+  const { data: category, error } = await supabase
+    .from("categories")
+    .select("direction")
+    .eq("id", categoryId)
+    .maybeSingle<{ direction: "in" | "out" }>();
+  if (error) return "Não foi possível validar a categoria. Tente novamente.";
+  if (!category) return "Categoria não encontrada.";
+  if (category.direction !== direction) {
+    return `A categoria é de ${category.direction === "in" ? "entrada" : "saída"} e não bate com a direção do lançamento.`;
+  }
+  return null;
+}
+
+/**
  * Create a manual transaction. Order: auth → zod (`TransactionInput`) →
  * authenticated Supabase client under RLS → revalidate/redirect.
  */
@@ -53,6 +77,18 @@ export async function createTransactionAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  const categoryError = await validateCategoryDirection(
+    supabase,
+    parsed.data.categoryId ?? null,
+    parsed.data.direction,
+  );
+  if (categoryError) {
+    return {
+      ok: false,
+      message: "Revise os campos destacados.",
+      fieldErrors: { categoryId: categoryError },
+    };
+  }
   const { error } = await supabase.from("transactions").insert({
     occurred_on: parsed.data.occurredOn,
     account_id: parsed.data.accountId,
@@ -116,6 +152,18 @@ export async function updateTransactionAction(
   }
 
   const supabase = await createSupabaseServerClient();
+  const categoryError = await validateCategoryDirection(
+    supabase,
+    parsed.data.categoryId ?? null,
+    parsed.data.direction,
+  );
+  if (categoryError) {
+    return {
+      ok: false,
+      message: "Revise os campos destacados.",
+      fieldErrors: { categoryId: categoryError },
+    };
+  }
   const { data: updated, error } = await supabase
     .from("transactions")
     .update({

@@ -143,6 +143,27 @@ export async function fetchLancamentos(
       .returns<RawTransactionRow[]>();
 
     if (error) {
+      // PostgREST answers 416 (PGRST103) when the offset is past the last row.
+      // Count the filtered set and load the real last page instead of surfacing
+      // an error boundary for a hand-edited/old `?page=`.
+      if (error.code === "PGRST103") {
+        let countQuery = supabase
+          .from("transactions")
+          .select("id", { count: "exact", head: true });
+        if (filters.from) countQuery = countQuery.gte("occurred_on", filters.from);
+        if (filters.to) countQuery = countQuery.lte("occurred_on", filters.to);
+        if (filters.accountId)
+          countQuery = countQuery.eq("account_id", filters.accountId);
+        if (filters.categoryId)
+          countQuery = countQuery.eq("category_id", filters.categoryId);
+        if (filters.direction) countQuery = countQuery.eq("direction", filters.direction);
+        const { count: totalCount, error: countError } = await countQuery;
+        if (countError) {
+          throw new Error(`Falha ao carregar lançamentos: ${countError.message}`);
+        }
+        const lastPage = Math.max(1, Math.ceil((totalCount ?? 0) / filters.limit));
+        if (lastPage !== page) return runPage(lastPage);
+      }
       throw new Error(`Falha ao carregar lançamentos: ${error.message}`);
     }
 

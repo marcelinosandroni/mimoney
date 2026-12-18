@@ -289,4 +289,127 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await cleanup();
     }
   });
+
+  test("página fora do intervalo clampa na última em vez de estourar erro", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const env = loadEnv();
+    test.skip(!env, "Needs .env.local with Supabase service_role + ALLOWED_EMAIL");
+    if (!env || !baseURL) return;
+
+    const admin = createClient(env.url, env.serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { count, error } = await admin
+      .from("transactions")
+      .select("*", { count: "exact", head: true });
+    expect(error, "admin count").toBeNull();
+    const total = count ?? 0;
+    const lastPage25 = Math.max(1, Math.ceil(total / 25));
+
+    await loginAsOwner(page, baseURL, admin, env.email);
+
+    await page.goto("/lancamentos?page=999");
+    await expect(
+      page.getByRole("heading", { name: "Lançamentos", level: 1 }),
+    ).toBeVisible();
+    await expect(page.locator("nav[aria-label='Paginação']")).toContainText(
+      `página ${lastPage25} de ${lastPage25}`,
+    );
+    await expect(page.locator("tbody tr").first()).toBeVisible();
+
+    const lastPage100 = Math.max(1, Math.ceil(total / 100));
+    await page.goto("/lancamentos?limit=100&page=999");
+    await expect(
+      page.getByRole("heading", { name: "Lançamentos", level: 1 }),
+    ).toBeVisible();
+    await expect(page.locator("nav[aria-label='Paginação']")).toContainText(
+      `página ${lastPage100} de ${lastPage100}`,
+    );
+  });
+
+  test("bloqueia edição de perna de transferência e categoria incoerente com a direção", async ({
+    page,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const env = loadEnv();
+    test.skip(!env, "Needs .env.local with Supabase service_role + ALLOWED_EMAIL");
+    if (!env || !baseURL) return;
+
+    const admin = createClient(env.url, env.serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: transferLeg, error: transferError } = await admin
+      .from("transactions")
+      .select("id")
+      .not("transfer_id", "is", null)
+      .limit(1)
+      .single();
+    expect(transferError, "transfer leg fixture").toBeNull();
+    if (!transferLeg) return;
+
+    const { data: account, error: accountError } = await admin
+      .from("accounts")
+      .select("id")
+      .eq("name", "C6")
+      .single();
+    expect(accountError, "account C6").toBeNull();
+
+    const { data: category, error: categoryError } = await admin
+      .from("categories")
+      .select("id")
+      .eq("name", "comida")
+      .eq("direction", "out")
+      .single();
+    expect(categoryError, "category comida out").toBeNull();
+    if (!account || !category) return;
+
+    const marker = `E2E 2.5 bloqueios ${Date.now()}`;
+    const cleanup = async () => {
+      await admin.from("transactions").delete().eq("description", marker);
+    };
+    await cleanup();
+
+    try {
+      await loginAsOwner(page, baseURL, admin, env.email);
+
+      // Perna de transferência: alerta e nenhum formulário de edição.
+      await page.goto(`/lancamentos?editar=${transferLeg.id}`);
+      await expect(
+        page
+          .getByText("Perna de transferência não pode ser editada individualmente.")
+          .first(),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Editar lançamento" })).toHaveCount(
+        0,
+      );
+      await expect(page.getByRole("heading", { name: "Novo lançamento" })).toBeVisible();
+
+      // Categoria de saída com direção entrada: o servidor rejeita e nada é gravado.
+      await page.goto("/lancamentos");
+      await page.fill("#tx-occurred-on", "2026-12-18");
+      await page.selectOption("#tx-account", account.id);
+      await page.fill("#tx-amount", "10,00");
+      await page.selectOption("#tx-direction", "in");
+      await page.selectOption("#tx-category", category.id);
+      await page.fill("#tx-description", marker);
+      await page.getByRole("button", { name: "Criar lançamento" }).click();
+
+      await expect(page.locator("#tx-category-error")).toContainText(
+        "não bate com a direção",
+      );
+      await expect(page).toHaveURL(/\/lancamentos$/);
+      const { count: inserted, error: countError } = await admin
+        .from("transactions")
+        .select("*", { count: "exact", head: true })
+        .eq("description", marker);
+      expect(countError, "admin count marker").toBeNull();
+      expect(inserted ?? 0).toBe(0);
+    } finally {
+      await cleanup();
+    }
+  });
 });

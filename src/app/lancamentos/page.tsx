@@ -105,8 +105,9 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
 
   const badges = deriveLancamentoBadges(viewRows, ledger);
 
-  const editing = editingRow;
+  const editing = editingRow && editingRow.transferId === null ? editingRow : null;
   const editMissing = filters.editId !== undefined && editingRow === null;
+  const editTransferLeg = editingRow !== null && editingRow.transferId !== null;
 
   const hasFilters =
     filters.from !== undefined ||
@@ -135,6 +136,16 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
           className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-body-sm text-primary"
         >
           {FLASH_MESSAGES[filters.ok]}
+        </p>
+      ) : null}
+
+      {editTransferLeg ? (
+        <p
+          role="alert"
+          className="mt-6 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
+        >
+          Perna de transferência não pode ser editada individualmente. Exclua o lançamento
+          no histórico para remover a transferência.
         </p>
       ) : null}
 
