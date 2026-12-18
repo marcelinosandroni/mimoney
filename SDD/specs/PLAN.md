@@ -19,20 +19,28 @@
 
 ## Current phase: 0 — Bootstrap
 
-> Status: 🔲 not started. A brand-new project: the phase history is empty (see
-> `history/README.md`).
+> Status: 🟡 in progress. Source: `/home/ec2-user/.hermes/shared/plans/mimoney-plan.md`
+> §8. Each task ≤ 1h; acceptance criteria written before the code.
+> Write task files with `node SDD/SKILLS/create-task/create-task.mjs 0 <n> "<title>"`.
 
 ### Tasks
 
-- [ ] No tasks yet. Create the first one:
-      `node SDD/SKILLS/create-task/create-task.mjs 0 1 "<what you are building>"`
+- [x] **TASK-0.1** — Repo `/home/ec2-user/mimoney` with `create-sdd-ai-stack mimoney`; Node 22 via `.nvmrc` + `engines`; pnpm; initial commit — `node -v` = v22.x, `pnpm install` exit 0, `SDD/` present *(commit 64a7b84)*
+- [x] **TASK-0.2** — SDD docs: `APP-STACK.md` (Next 16 + Supabase + `stacks/supabase.md`), `APP.md`, `ROADMAP.md`, `PLAN.md`, `ARCHITECTURE.md` (single domain + transfers), `check-docs` + `check-context` green
+- [ ] **TASK-0.3** — Tooling and env: scripts (`lint`, `typecheck`, `test`, `test:e2e`, `build`, `mcp`, `mcp:smoke`), Biome, strict tsconfig, `src/lib/server/env.ts` (zod), `.env.example`, `.gitignore` — `pnpm lint && pnpm typecheck` exit 0; boot fails with a clear error when a required env is missing
+- [ ] **TASK-0.4** — Matrix theme base: `[data-theme="matrix"]` tokens, Manrope + JetBrains Mono, dark-only, layout shell — screenshot 390/1440 with `#000` background and zero off-token colours
+- [ ] **TASK-0.5** — Provision infra: GitHub repo `mimoney`, Supabase project `mimoney` (`sa-east-1`), Vercel project `mimoney` (`mimoney.vercel.app`); secrets in GH/Vercel; `supabase link` — `gh repo view mimoney`, `supabase projects list`, `vercel project ls` show `mimoney`
+- [ ] **TASK-0.6** — CI (lint → typecheck → test → build) + `/api/health` querying the DB — Actions green on `main`; `GET /api/health` → 200 `{"db":"ok"}` on preview
+
+After Phase 0: Phases 1–7 follow ROADMAP.md and the plan §8 (44 tasks total; 29 in
+the MVP = Phases 0–3). Add each task here only when its phase starts.
 
 ### Phase exit criteria
 - [ ] Every task `[x]` with the test evidence pasted
-- [ ] `npm run typecheck && npm run lint && npm run test && npm run build` green
-- [ ] `npm run test:e2e` green against the production build
-- [ ] `docs/CHANGELOG.md` updated
-- [ ] `specs/history/phases/phase-0-<name>.md` written
+- [ ] `pnpm typecheck && pnpm lint && pnpm test && pnpm build` green
+- [ ] `pnpm exec playwright test` green against the production build
+- [ ] `SDD/docs/CHANGELOG.md` updated
+- [ ] `SDD/specs/history/phases/phase-0-<name>.md` written
 - [ ] SemVer tag created
 
 ### How to use this file
@@ -49,11 +57,11 @@
 
 ```markdown
 **Evidence:**
-- `npm run typecheck` → exit 0
-- `npm run lint` → 0 errors
-- `npm run test` → N passed
-- `npm run build` → ✓ Compiled successfully
-- `npm run test:e2e` → N passed
+- `pnpm typecheck` → exit 0
+- `pnpm lint` → 0 errors
+- `pnpm test` → N passed
+- `pnpm build` → ✓ Compiled successfully
+- `pnpm exec playwright test` → N passed
 
 **Files touched:** (list them — max 5 per step)
 **Commit:** `type(scope): description. (Agent: <Tool> - <Model>)`

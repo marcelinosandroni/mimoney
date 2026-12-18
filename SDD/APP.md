@@ -1,13 +1,14 @@
-# 🚀 [YOUR APP NAME]
+# 🚀 MiMoney
 
-> ⚠️ **FOCUS HERE:** replace this block with the real description of the application.
-> What does it do? What problem does it solve? Who is the end user? Straight to the
-> point, no waffle.
+> **Focus:** personal finance control for one owner, replacing spreadsheets in
+> `/home/ec2-user/financeiro`. Single-user, pt-BR UI, **Matrix** theme (dark-only).
+> Every capability is exposed both as a web app and as an **MCP server** over the
+> same domain layer.
 
 ## 🏗️ Stack and Architecture
 
-This project follows **Spec-Driven Development** with **Next.js 16** and **vertical
-slices**.
+Spec-Driven Development with **Next.js 16** (App Router), **Supabase** (Postgres +
+Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
 
 **Read this before touching a line of code:**
 
@@ -17,36 +18,54 @@ slices**.
 | [🎯 specs/PLAN.md](./specs/PLAN.md) | The task being worked on RIGHT NOW |
 | [🧠 APP-STACK.md](./APP-STACK.md) | Which stack this app uses (pointer) |
 | [⚛️ stacks/next.md](./stacks/next.md) | Next.js 16 rules — **the default stack** |
-| [🟢 stacks/node.md](./stacks/node.md) | Plain Node.js (workers, cron, queues) |
-| [⚛️ stacks/react.md](./stacks/react.md) | React rules |
+| [🐘 stacks/supabase.md](./stacks/supabase.md) | Supabase, migrations, RLS, auth |
+| [🗄️ stacks/database.md](./stacks/database.md) | Database access rules |
 | [🗣 stacks/language.md](./stacks/language.md) | Output language — **English by default** |
-| [🎨 DESIGN.md](./DESIGN.md) | Design system (tokens, typography, components) |
-| [🏗️ ARCHITECTURE.md](./ARCHITECTURE.md) | Global architecture (vertical slices) |
-| [🧱 stacks/](./stacks/README.md) | TypeScript, Tailwind, shadcn, tests, DB, AI, Git, CI |
+| [🎨 DESIGN.md](./DESIGN.md) | Design system (Matrix tokens, typography, components) |
+| [🏗️ ARCHITECTURE.md](./ARCHITECTURE.md) | Global architecture (slices, domain, MCP) |
+| [🧱 stacks/](./stacks/README.md) | TypeScript, Tailwind, shadcn, tests, Git, CI |
 
 ## 🛠️ Main Stack
 
 - **App (fullstack):** Next.js 16 (App Router, Server Actions, Route Handlers)
-- **UI:** React 19.2 (Server Components by default) + Tailwind v4 + shadcn/ui
-- **Data:** Prisma + [PostgreSQL / MySQL / SQLite]
-- **Validation:** Zod
+- **UI:** React 19.2 + Tailwind v4 + shadcn/ui, Matrix theme
+- **Data + Auth:** Supabase (Postgres, Auth magic link, RLS in every table)
+- **Validation:** Zod (shared input/output schemas)
 - **Tests:** Vitest (unit/integration) + Playwright (E2E)
-- **Extra backend (if any):** plain Node.js for workers/cron/queues
-- **Deploy:** [Vercel / Node VPS / Railway]
+- **Extra backend:** plain Node.js for the MCP stdio entrypoint (`pnpm mcp`)
+- **Deploy:** Vercel (`mimoney.vercel.app`), Supabase `sa-east-1`
 
 ---
 
 ## 📝 App-Specific Details
 
-*(Write HERE the business rules, integrations, and flows unique to this app. **Do not
-leave it blank.**)*
-
-- **Third-party integrations:** [e.g. OpenAI, Stripe, WhatsApp API]
+- **Integrations:** Supabase (DB/Auth), MCP server at `/api/mcp` (Streamable HTTP,
+  Bearer token) + `pnpm mcp` (stdio), `@modelcontextprotocol/sdk`.
 - **Main features:**
-  - [e.g. AI video generation]
-  - [e.g. Executive metrics dashboard]
+  - Accounts/wallets, transactions with paired refunds, internal transfers
+  - Realized period totals, daily dashboard, forecast to 31/12, bills/debts
+  - CSV import (Caixa + Alelo) with sha256 dedupe, payroll net calculation
+  - MCP read-only (phase 3), then write (phase 4), over the same domain layer
 - **Critical business rules:**
-  - [e.g. A free user can generate at most 5 videos per day]
-- **Domain entities:** [list the main entities and their invariants]
-- **Authorisation rules:** [e.g. an admin sees everything; a member only their own
-  workspace]
+  - **Refund is not income.** A refund pairs with its purchase; only the net counts.
+  - **CDB daily liquidity is available cash**, not spending. **Cards are not cash**
+    (available = cash + C6 + liquidity). POD balance stays out of available.
+  - **Internal transfers are neutral** (`transfers` + two legs,
+    `transactions.transfer_id`): never in realized in/out, never change net worth.
+  - Va 2.000 + POD 2.000 on 31/12 (VR unused); POD for pharmacy/health/online, VA
+    for groceries in Acopiara.
+  - Reference numbers (must not diverge): entered R$ 10.247,00, left R$ 8.129,49,
+    left over R$ 2.117,51, 110 counted entries, available 18/12 R$ 1.892,56,
+    forecast 31/12 R$ 7.915,49, net salary R$ 2.422,93.
+  - **Single domain:** every rule lives in `src/lib/domain/*`; MCP, Server Actions
+    and UI only validate and call it.
+- **Domain entities:** `accounts`, `categories`, `transactions`, `transfers`,
+  `bills`, `payroll_settings`, `payroll_runs`, `import_batches`, `mcp_tokens`,
+  `audit_log`, `mcp_idempotency` (money in `bigint` cents).
+- **Authorisation rules:** single owner via Supabase Auth magic link + email
+  allowlist; RLS owner policy on every table; `service_role` server-only. MCP:
+  Bearer token with scopes (`read`/`write`/`admin`), 401 without token, 403 on
+  insufficient scope, `idempotency_key` mandatory on writes, `audit_log` on every
+  call.
+- **Surfaces:** `/login`, `/` (dashboard), `/lancamentos`, `/previsao`, `/salario`,
+  `/contas`, `/importar`, `/config`, `/api/health`, `/api/mcp`.
