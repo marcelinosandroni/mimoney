@@ -16,7 +16,8 @@
       "!**/next-env.d.ts",
       "!**/.vercel",
       "!**/supabase/.temp",
-      "!**/supabase/config.jsonc"
+      "!**/supabase/config.jsonc",
+      "!**/tests/fixtures"
     ]
   },
   "formatter": {
