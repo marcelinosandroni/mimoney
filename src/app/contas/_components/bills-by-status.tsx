@@ -1,5 +1,6 @@
 import type { Bill } from "@/lib/domain/schemas";
 import { formatCentsRange } from "@/lib/format/currency";
+import { canPayBill, type PayAccountOption, type PayCategoryOption } from "../_lib/pay";
 import {
   type ContasView,
   dueLabel,
@@ -8,8 +9,15 @@ import {
   recurrenceLabel,
   statusLabel,
 } from "../_lib/view";
+import { PayBillForm } from "./pay-bill-form";
 
-function BillRow({ bill }: { bill: Bill }) {
+export interface BillPayOptions {
+  accounts: PayAccountOption[];
+  categories: PayCategoryOption[];
+  today: string;
+}
+
+function BillRow({ bill, payOptions }: { bill: Bill; payOptions: BillPayOptions }) {
   return (
     <li className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
       <div className="min-w-0">
@@ -31,15 +39,39 @@ function BillRow({ bill }: { bill: Bill }) {
           </p>
         ) : null}
       </div>
-      <span className="whitespace-nowrap font-mono text-body-sm text-text-primary sm:text-right">
-        {formatCentsRange(bill.amountMinCents, bill.amountMaxCents)}
-      </span>
+      <div className="flex flex-col items-start gap-1 sm:items-end">
+        <span className="whitespace-nowrap font-mono text-body-sm text-text-primary sm:text-right">
+          {formatCentsRange(bill.amountMinCents, bill.amountMaxCents)}
+        </span>
+        {canPayBill(bill) ? (
+          <PayBillForm
+            bill={bill}
+            accounts={payOptions.accounts}
+            categories={payOptions.categories}
+            today={payOptions.today}
+          />
+        ) : bill.status === "pago" || bill.status === "recebido" ? (
+          <span className="label-mono" data-pay-linked={bill.paidTransactionId ?? ""}>
+            {bill.paidTransactionId
+              ? bill.status === "pago"
+                ? "pago · lançamento vinculado"
+                : "recebido · lançamento vinculado"
+              : bill.status}
+          </span>
+        ) : null}
+      </div>
     </li>
   );
 }
 
 /** Bills grouped by status, each group ordered by priority then due date. */
-export function BillsByStatus({ view }: { view: ContasView }) {
+export function BillsByStatus({
+  view,
+  payOptions,
+}: {
+  view: ContasView;
+  payOptions: BillPayOptions;
+}) {
   if (view.groups.length === 0) {
     return (
       <section className="card mt-4" aria-label="Nenhum título encontrado">
@@ -89,7 +121,7 @@ export function BillsByStatus({ view }: { view: ContasView }) {
 
           <ul className="mt-3 divide-y divide-border-subtle">
             {group.bills.map((bill) => (
-              <BillRow key={bill.id} bill={bill} />
+              <BillRow key={bill.id} bill={bill} payOptions={payOptions} />
             ))}
           </ul>
         </section>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { formatIsoDate } from "@/lib/format/currency";
 import { AppNav } from "./_components/app-nav";
 import { BillsByStatus } from "./_components/bills-by-status";
 import { OutsideCashPanelView } from "./_components/outside-cash-panel";
 import { ContasStatusFilters } from "./_components/status-filters";
 import { requireContasOwner } from "./_lib/owner";
-import { fetchContasBills } from "./_lib/queries";
+import { paidStatusForKind, parsePayFlash, payVerb, todayIsoDate } from "./_lib/pay";
+import { fetchContasBills, listPayAccounts, listPayCategories } from "./_lib/queries";
 import {
   buildContasView,
   buildOutsideCashPanel,
@@ -59,10 +61,23 @@ function ContasFallback() {
 async function ContasContent({ searchParams }: ContasPageProps) {
   await requireContasOwner();
 
-  const [bills, params] = await Promise.all([fetchContasBills(), searchParams]);
+  const [bills, params, accounts, categories] = await Promise.all([
+    fetchContasBills(),
+    searchParams,
+    listPayAccounts(),
+    listPayCategories(),
+  ]);
   const filter = parseContasFilters(params);
   const view = buildContasView(bills, filter);
   const outsideCash = buildOutsideCashPanel(bills);
+  const flash = parsePayFlash(params);
+  const flashBill = flash
+    ? bills.find((bill) => bill.id === flash.paidBillId)
+    : undefined;
+  const nextBill =
+    flash?.nextBillId !== undefined
+      ? bills.find((bill) => bill.id === flash.nextBillId)
+      : undefined;
   const statusHeading =
     filter.status === undefined
       ? "Todos os status"
@@ -98,7 +113,41 @@ async function ContasContent({ searchParams }: ContasPageProps) {
         <ContasStatusFilters view={view} />
       </section>
 
-      <BillsByStatus view={view} />
+      <BillsByStatus
+        view={view}
+        payOptions={{ accounts, categories, today: todayIsoDate() }}
+      />
+
+      {flash ? (
+        <div
+          role="status"
+          data-pay-flash={flash.paidBillId}
+          className="card mt-4 border-primary/50"
+        >
+          <p className="label-mono flex items-center gap-2">
+            <span className="status-dot" aria-hidden="true" />
+            pagamento registrado
+          </p>
+          <p className="mt-2 text-body-sm text-text-primary">
+            {flashBill
+              ? `${payVerb(flashBill.kind)} registrado: ${flashBill.description} agora está ${paidStatusForKind(flashBill.kind)}.`
+              : `Conta ${flash.paidBillId} marcada como paga/recebida.`}{" "}
+            Transação criada e vinculada (sem duplicar em reenvio).
+          </p>
+          {flash.nextBillId ? (
+            <p
+              className="mt-1 text-body-sm text-text-secondary"
+              data-pay-next={flash.nextBillId}
+            >
+              Próximo vencimento criado:{" "}
+              <span className="font-mono text-text-primary">{flash.nextBillId}</span>
+              {(flash.nextDueOn ?? nextBill?.dueOn)
+                ? ` — vence ${formatIsoDate((flash.nextDueOn ?? nextBill?.dueOn) as string)}.`
+                : "."}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <OutsideCashPanelView panel={outsideCash} />
     </main>
