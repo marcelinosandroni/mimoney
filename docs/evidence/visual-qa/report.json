@@ -19,9 +19,7 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [
-        "SPAN.matrix-notice__label 11px"
-      ],
+      "smallText": ["SPAN.matrix-notice__label 11px"],
       "elements": 354,
       "consoleErrors": [],
       "badResponses": []
@@ -43,10 +41,7 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [
-        "P.kicker 11px",
-        "SPAN.matrix-notice__label 11px"
-      ],
+      "smallText": ["P.kicker 11px", "SPAN.matrix-notice__label 11px"],
       "elements": 1654,
       "consoleErrors": [],
       "badResponses": []
@@ -97,9 +92,7 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [
-        "SPAN.matrix-notice__label 11px"
-      ],
+      "smallText": ["SPAN.matrix-notice__label 11px"],
       "elements": 134,
       "consoleErrors": [],
       "badResponses": []
@@ -358,10 +351,7 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [
-        "P.kicker 11px",
-        "SPAN.matrix-notice__label 11px"
-      ],
+      "smallText": ["P.kicker 11px", "SPAN.matrix-notice__label 11px"],
       "elements": 281,
       "consoleErrors": [],
       "badResponses": []
