@@ -29,6 +29,7 @@
  */
 
 import { z } from "zod";
+import { computeRefundNet } from "./refunds";
 import { Direction, Id, IsoDate, PositiveMoneyCents } from "./schemas";
 
 // ------------------------------------------------------------------- schemas
@@ -248,14 +249,27 @@ export function computeRealized(input: RealizedInput): RealizedResult {
     }
   }
 
-  const refundsByPurchaseId = new Map<string, RealizedTransaction[]>();
-  for (const refund of refundRows) {
-    const targetId = refund.refundOfId;
-    if (targetId == null || !purchasesById.has(targetId)) continue;
-    const list = refundsByPurchaseId.get(targetId) ?? [];
-    list.push(refund);
-    refundsByPurchaseId.set(targetId, list);
-  }
+  // Pairing/netting rules live in `refunds.ts` (single domain rule). Realized
+  // only honors explicit `refundOfId` links already persisted.
+  const ledgerIds = new Set(ledgerRows.map((transaction) => transaction.id));
+  const refundsInScope = refundRows.filter(
+    (refund) => refund.refundOfId != null && ledgerIds.has(refund.refundOfId),
+  );
+  const refundNet = computeRefundNet(
+    [...ledgerRows, ...refundsInScope].map((transaction) => ({
+      id: transaction.id,
+      occurredOn: transaction.occurredOn,
+      direction: transaction.direction,
+      amountCents: transaction.amountCents,
+      isRefund: transaction.isRefund,
+      refundOfId: transaction.refundOfId,
+      transferId: transaction.transferId,
+    })),
+    { autoPair: false },
+  );
+  const adjustmentsByPurchaseId = new Map(
+    refundNet.purchases.map((purchase) => [purchase.purchaseId, purchase]),
+  );
 
   const entriesCents = sumCents(
     ledgerRows
@@ -273,27 +287,26 @@ export function computeRealized(input: RealizedInput): RealizedResult {
       consideredIds.push(transaction.id);
       continue;
     }
-    const linkedRefunds = refundsByPurchaseId.get(transaction.id) ?? [];
-    const refundedCents = sumCents(linkedRefunds.map((refund) => refund.amountCents));
-    if (refundedCents >= transaction.amountCents) {
+    if (!purchasesById.has(transaction.id)) continue;
+    const adjustment = adjustmentsByPurchaseId.get(transaction.id);
+    if (adjustment?.kind === "full") {
       annulledPurchaseIds.push(transaction.id);
       continue;
     }
-    if (refundedCents > 0) {
+    if (adjustment?.kind === "partial") {
       partialRefundPurchaseIds.push(transaction.id);
     }
     consideredIds.push(transaction.id);
-    exitsCents += transaction.amountCents - refundedCents;
+    exitsCents += adjustment?.netExitCents ?? transaction.amountCents;
   }
-
-  const pairedRefundIds = new Set<string>();
-  for (const linkedRefunds of refundsByPurchaseId.values()) {
-    for (const refund of linkedRefunds) pairedRefundIds.add(refund.id);
-  }
-  const pairedRefunds = refundRows.filter((refund) => pairedRefundIds.has(refund.id));
-  const pendingRefunds = refundRows.filter((refund) => !pairedRefundIds.has(refund.id));
 
   const totalRefundsCents = sumCents(refundRows.map((refund) => refund.amountCents));
+  const pairedRefunds = refundRows.filter(
+    (refund) => refund.refundOfId != null && ledgerIds.has(refund.refundOfId),
+  );
+  const pendingRefunds = refundRows.filter(
+    (refund) => refund.refundOfId == null || !ledgerIds.has(refund.refundOfId),
+  );
   const pairedCents = sumCents(pairedRefunds.map((refund) => refund.amountCents));
   const pendingCents = sumCents(pendingRefunds.map((refund) => refund.amountCents));
   const annulledPurchases = ledgerRows.filter(
