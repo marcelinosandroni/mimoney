@@ -6,9 +6,11 @@ import { LancamentosFiltersForm } from "./_components/filters";
 import { LancamentosPagination } from "./_components/pagination";
 import { TransactionForm } from "./_components/transaction-form";
 import { TransactionsTable } from "./_components/transactions-table";
+import { deriveLancamentoBadges } from "./_lib/badges";
 import { todayIsoDate } from "./_lib/format";
 import { requireLancamentosOwner } from "./_lib/owner";
 import {
+  fetchLancamentoLedger,
   fetchLancamentos,
   getLancamento,
   type LancamentoRow,
@@ -72,10 +74,11 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
 
   const filters = parseLancamentosSearchParams(await searchParams);
 
-  const [accounts, categories, list, editingRow] = await Promise.all([
+  const [accounts, categories, list, ledger, editingRow] = await Promise.all([
     listAccountOptions(),
     listCategoryOptions(),
     fetchLancamentos(filters),
+    fetchLancamentoLedger(),
     filters.editId ? getLancamento(filters.editId) : Promise.resolve(null),
   ]);
 
@@ -100,6 +103,8 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
         : (categoryNames.get(row.categoryId) ?? "Categoria não encontrada"),
   }));
 
+  const badges = deriveLancamentoBadges(viewRows, ledger);
+
   const editing = editingRow;
   const editMissing = filters.editId !== undefined && editingRow === null;
 
@@ -118,8 +123,8 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
       <h1 className="mt-3 text-headline-lg">Lançamentos</h1>
       <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
         Entradas e saídas do dia a dia, ordenadas da data mais recente para a mais antiga.
-        Estornos e transferências aparecem marcados; as transferências ficam fora dos
-        totais realizados.
+        Estornos aparecem pareados à compra correspondente; transferências mostram as duas
+        pernas e ficam fora dos totais realizados.
       </p>
 
       {filters.ok ? (
@@ -177,7 +182,11 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
           {viewRows.length > 0 ? (
             <>
               <div className="mt-4">
-                <TransactionsTable rows={viewRows} filters={activeFilters} />
+                <TransactionsTable
+                  rows={viewRows}
+                  badges={badges}
+                  filters={activeFilters}
+                />
               </div>
               <LancamentosPagination
                 filters={activeFilters}

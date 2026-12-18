@@ -168,6 +168,27 @@ export async function fetchLancamentos(
   return firstPage;
 }
 
+/**
+ * Full ledger slice (minimal columns) used only to resolve visual badges
+ * (refund pairs and transfer counterparts that may live on another page).
+ * Never used for totals — KPIs keep coming from `lib/domain/*`.
+ */
+export async function fetchLancamentoLedger(): Promise<LancamentoRow[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("transactions")
+    .select(TRANSACTION_COLUMNS)
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .returns<RawTransactionRow[]>();
+
+  if (error) {
+    throw new Error(`Falha ao carregar vínculos dos lançamentos: ${error.message}`);
+  }
+  return (data ?? []).map(mapTransaction);
+}
+
 /** One transaction by id, scoped by RLS. `null` when missing/not owned. */
 export async function getLancamento(id: string): Promise<LancamentoRow | null> {
   const supabase = await createSupabaseServerClient();
