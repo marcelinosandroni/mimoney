@@ -24,6 +24,8 @@ export interface ToolContext {
   tokenId: string;
   ownerId: string;
   scope: McpScope;
+  /** Snapshot of the token name for `audit_log.token_name` (optional). */
+  tokenName?: string | null;
 }
 
 export interface ToolDefinition {
@@ -37,12 +39,73 @@ export interface ToolDefinition {
 
 const tools: ToolDefinition[] = [];
 
+/**
+ * Wraps a tool handler so every invocation writes exactly ONE `audit_log` row
+ * (success or failure) — TASK-3.5, plan §6.2. `audit-sink` is imported lazily
+ * and its failure is swallowed (logged only): auditing must never break a
+ * tool call, and the pure registry stays importable in unit tests without
+ * `server-only`/env.
+ */
+function audited(tool: ToolDefinition): ToolDefinition {
+  const handler = tool.handler;
+  return {
+    ...tool,
+    handler: async (input, context) => {
+      const startedAt = Date.now();
+      const record = async (ok: boolean, error: string | null): Promise<void> => {
+        // Unit tests run without Supabase env; skip the insert there.
+        if (
+          !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+          !process.env.SUPABASE_SERVICE_ROLE_KEY
+        ) {
+          return;
+        }
+        try {
+          const { recordToolCall } = await import("./audit-sink");
+          await recordToolCall({
+            ownerId: context.ownerId,
+            tokenId: context.tokenId,
+            tokenName: context.tokenName ?? null,
+            scope: context.scope,
+            tool: tool.name,
+            params: input,
+            ok,
+            error,
+            durationMs: Date.now() - startedAt,
+          });
+        } catch (auditError) {
+          const message =
+            auditError instanceof Error ? auditError.message : String(auditError);
+          console.error(`mcp audit: failed to record ${tool.name}: ${message}`);
+        }
+      };
+
+      try {
+        const result = await handler(input, context);
+        const toolFailed = result.isError === true;
+        await record(!toolFailed, toolFailed ? resultErrorText(result) : null);
+        return result;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await record(false, message);
+        throw error;
+      }
+    },
+  };
+}
+
+function resultErrorText(result: CallToolResult): string {
+  const first = result.content.find((item) => item.type === "text");
+  if (first && first.type === "text" && first.text.trim().length > 0) return first.text;
+  return "tool returned isError";
+}
+
 /** Registers a tool. Duplicate names are a programming error. */
 export function registerTool(tool: ToolDefinition): void {
   if (tools.some((existing) => existing.name === tool.name)) {
     throw new Error(`MCP tool already registered: ${tool.name}`);
   }
-  tools.push(tool);
+  tools.push(audited(tool));
 }
 
 export function findTool(name: string): ToolDefinition | undefined {

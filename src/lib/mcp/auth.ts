@@ -21,6 +21,7 @@ export interface AuthToken {
   tokenId: string;
   ownerId: string;
   scope: McpScope;
+  tokenName: string;
 }
 
 export type AuthResult =
@@ -46,7 +47,7 @@ export async function authenticateBearer(request: Request): Promise<AuthResult> 
 
   const { data, error } = await supabaseAdmin
     .from("mcp_tokens")
-    .select("id, owner_id, scope, revoked_at")
+    .select("id, owner_id, scope, name, revoked_at")
     .eq("token_hash", sha256Hex(token))
     .maybeSingle();
 
@@ -74,6 +75,7 @@ export async function authenticateBearer(request: Request): Promise<AuthResult> 
       tokenId: String(data.id),
       ownerId: String(data.owner_id),
       scope: data.scope,
+      tokenName: String(data.name ?? ""),
     },
   };
 }
