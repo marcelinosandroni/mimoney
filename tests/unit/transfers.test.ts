@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { type BalanceAccount, computeBalance } from "@/lib/domain/balance";
+import { computeRealized } from "@/lib/domain/realized";
 import {
   createTransferPair,
   inferTransferKind,
@@ -404,5 +406,239 @@ describe("createTransferPair — two-leg transfer domain", () => {
     expect(
       isValidTransferPair([outLeg, { ...inLeg, transferId: "another-transfer" }]),
     ).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Neutrality against the real realized + balance domains (not local copies).
+// ---------------------------------------------------------------------------
+
+interface IntegrationLedgerRow {
+  id: string;
+  accountId: string;
+  account_id: string;
+  direction: "in" | "out";
+  amountCents: number;
+  amount_cents: number;
+  occurredOn: string;
+  occurred_on: string;
+  transferId: string | null;
+  transfer_id: string | null;
+  refundOfId: string | null;
+  refund_of_id: string | null;
+  isRefund: boolean;
+  is_refund: boolean;
+  categoryId: string | null;
+  [key: string]: unknown;
+}
+
+const INTEGRATION_ACCOUNTS: BalanceAccount[] = [
+  {
+    id: "acc-caixa",
+    name: "Caixa",
+    kind: "cash",
+    usable: true,
+    outside_balance: false,
+    opening_cents: 200_117,
+  },
+  {
+    id: "acc-c6",
+    name: "C6",
+    kind: "bank",
+    usable: true,
+    outside_balance: false,
+    opening_cents: 139,
+  },
+  {
+    id: "acc-cdb",
+    name: "CDB 100% CDI",
+    kind: "liquidity",
+    usable: true,
+    outside_balance: false,
+    opening_cents: 0,
+  },
+  {
+    id: "acc-pod",
+    name: "POD",
+    kind: "card",
+    usable: false,
+    outside_balance: true,
+    card_mask: "7059",
+    opening_cents: 2_681,
+  },
+];
+
+const INTEGRATION_BASE: IntegrationLedgerRow[] = [
+  {
+    id: "base-in-15",
+    accountId: "acc-caixa",
+    account_id: "acc-caixa",
+    direction: "in",
+    amountCents: 1_024_700,
+    amount_cents: 1_024_700,
+    occurredOn: "2026-12-15",
+    occurred_on: "2026-12-15",
+    transferId: null,
+    transfer_id: null,
+    refundOfId: null,
+    refund_of_id: null,
+    isRefund: false,
+    is_refund: false,
+    categoryId: "cat-salario",
+  },
+  {
+    id: "base-out-17",
+    accountId: "acc-caixa",
+    account_id: "acc-caixa",
+    direction: "out",
+    amountCents: 812_949,
+    amount_cents: 812_949,
+    occurredOn: "2026-12-17",
+    occurred_on: "2026-12-17",
+    transferId: null,
+    transfer_id: null,
+    refundOfId: null,
+    refund_of_id: null,
+    isRefund: false,
+    is_refund: false,
+    categoryId: "cat-mercado",
+  },
+];
+
+function asLegRows(pair: TransferPair): IntegrationLedgerRow[] {
+  return pair.legs.map((leg, index) => ({
+    id: `${leg.transferId}:${leg.direction}:${index}`,
+    accountId: leg.accountId,
+    account_id: leg.accountId,
+    direction: leg.direction,
+    amountCents: leg.amountCents,
+    amount_cents: leg.amountCents,
+    occurredOn: leg.occurredOn,
+    occurred_on: leg.occurredOn,
+    transferId: leg.transferId,
+    transfer_id: leg.transferId,
+    refundOfId: null,
+    refund_of_id: null,
+    isRefund: leg.isRefund,
+    is_refund: leg.isRefund,
+    categoryId: leg.categoryId,
+  }));
+}
+
+describe("transfer neutrality in realized + balance domains", () => {
+  const apply = createTransferPair(
+    {
+      fromAccountId: "acc-caixa",
+      toAccountId: "acc-cdb",
+      amountCents: 200_000,
+      date: "2026-12-16",
+      description: "Aplicação CDB 16/12",
+      transferId: "transfer-apply-16",
+    },
+    ACCOUNTS,
+  );
+  const redeem = createTransferPair(
+    {
+      fromAccountId: "acc-cdb",
+      toAccountId: "acc-caixa",
+      amountCents: 200_000,
+      date: "2026-12-18",
+      description: "Resgate CDB 18/12",
+      transferId: "transfer-redeem-18",
+    },
+    ACCOUNTS,
+  );
+  const internal = createTransferPair(
+    {
+      fromAccountId: "acc-caixa",
+      toAccountId: "acc-c6",
+      amountCents: 50_000,
+      date: "2026-12-18",
+      description: "Caixa → C6",
+      transferId: "transfer-internal-18",
+    },
+    ACCOUNTS,
+  );
+
+  const transferRows = [
+    ...asLegRows(apply),
+    ...asLegRows(redeem),
+    ...asLegRows(internal),
+  ];
+
+  it("createTransferPair produces legs the real computeRealized ignores entirely", () => {
+    const base = computeRealized({
+      transactions: INTEGRATION_BASE,
+      from: "2026-11-30",
+      to: "2026-12-18",
+    });
+    const withTransfers = computeRealized({
+      transactions: [...INTEGRATION_BASE, ...transferRows],
+      from: "2026-11-30",
+      to: "2026-12-18",
+    });
+
+    expect(withTransfers.entriesCents).toBe(base.entriesCents);
+    expect(withTransfers.exitsCents).toBe(base.exitsCents);
+    expect(withTransfers.netCents).toBe(base.netCents);
+    expect(withTransfers.consideredCount).toBe(base.consideredCount);
+    expect(withTransfers.consideredIds).toEqual(base.consideredIds);
+    expect(withTransfers.excluded.transferLegsCount).toBe(6);
+    // R$ 2.000 apply + R$ 2.000 redeem + R$ 500 internal = R$ 4.500 across 6 legs.
+    expect(base.grossCount).toBe(2);
+    expect(withTransfers.grossCount).toBe(8);
+  });
+
+  it("the real computeBalance keeps available patrimony unchanged at 18/12", () => {
+    const before = computeBalance({
+      accounts: INTEGRATION_ACCOUNTS,
+      transactions: INTEGRATION_BASE,
+      asOf: "2026-12-18",
+    });
+    const after = computeBalance({
+      accounts: INTEGRATION_ACCOUNTS,
+      transactions: [...INTEGRATION_BASE, ...transferRows],
+      asOf: "2026-12-18",
+    });
+
+    expect(after.availableCents).toBe(before.availableCents);
+    // Apply 16/12 → redeem 18/12 round-trips R$ 2.000 (CDB back to zero).
+    // Caixa → C6 R$ 500 only redistributes between counted accounts.
+    const balances = Object.fromEntries(
+      after.components.map((component) => [component.accountId, component.balanceCents]),
+    );
+    const beforeBalances = Object.fromEntries(
+      before.components.map((component) => [component.accountId, component.balanceCents]),
+    );
+    expect(balances["acc-cdb"]).toBe(beforeBalances["acc-cdb"]);
+    expect(balances["acc-cdb"]).toBe(0);
+    expect(balances["acc-caixa"]).toBe((beforeBalances["acc-caixa"] ?? 0) - 50_000);
+    expect(balances["acc-c6"]).toBe((beforeBalances["acc-c6"] ?? 0) + 50_000);
+    // POD card never enters available even with the transfer legs around.
+    expect(after.cards.map((card) => card.accountId)).toEqual(["acc-pod"]);
+    expect(after.cards[0]?.countedInAvailable).toBe(false);
+  });
+
+  it("an apply on 16/12 alone already leaves available unchanged (CDB is liquidity)", () => {
+    const before = computeBalance({
+      accounts: INTEGRATION_ACCOUNTS,
+      transactions: INTEGRATION_BASE,
+      asOf: "2026-12-16",
+    });
+    const after = computeBalance({
+      accounts: INTEGRATION_ACCOUNTS,
+      transactions: [...INTEGRATION_BASE, ...asLegRows(apply)],
+      asOf: "2026-12-16",
+    });
+
+    expect(after.availableCents).toBe(before.availableCents);
+    const balances = Object.fromEntries(
+      after.components.map((component) => [component.accountId, component.balanceCents]),
+    );
+    expect(balances["acc-caixa"]).toBe(
+      (before.components.find((component) => component.accountId === "acc-caixa")
+        ?.balanceCents ?? 0) - 200_000,
+    );
+    expect(balances["acc-cdb"]).toBe(200_000);
   });
 });
