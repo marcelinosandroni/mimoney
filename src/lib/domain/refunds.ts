@@ -489,10 +489,9 @@ export function computeRefundNet(
       purchaseId: link.purchase.id,
       refundCents: link.refund.amountCents,
       purchaseCents: link.purchase.amountCents,
-      kind:
-        refundedCents >= link.purchase.amountCents
-          ? ("full" as const)
-          : ("partial" as const),
+      kind: isPurchaseFullyRefunded(link.purchase.amountCents, refundedCents)
+        ? ("full" as const)
+        : ("partial" as const),
       source: link.source,
     };
   });
@@ -502,8 +501,9 @@ export function computeRefundNet(
     const refundedCents = refundedByPurchase.get(purchase.id);
     if (!refundedCents) continue;
     const reductionCents = Math.min(refundedCents, purchase.amountCents);
-    const kind =
-      refundedCents >= purchase.amountCents ? ("full" as const) : ("partial" as const);
+    const kind = isPurchaseFullyRefunded(purchase.amountCents, refundedCents)
+      ? ("full" as const)
+      : ("partial" as const);
     purchaseAdjustments.push({
       purchaseId: purchase.id,
       purchaseCents: purchase.amountCents,
@@ -544,3 +544,19 @@ export function computeRefundNet(
     pairs,
   };
 }
+
+// ------------------------------------------------------- TASK-1.6 helper API
+
+/** Pairs refunds <-> purchases (explicit `refundOfId`, then exact-amount auto). */
+export const findRefundPairs: typeof pairRefunds = pairRefunds;
+
+/** True when linked refunds cover the whole purchase (compra anulada). */
+export function isPurchaseFullyRefunded(
+  purchaseCents: number,
+  refundedCents: number,
+): boolean {
+  return purchaseCents > 0 && refundedCents >= purchaseCents;
+}
+
+/** Net refund effect on entries/exits/count (alias of `computeRefundNet`). */
+export const netRefundAdjustments: typeof computeRefundNet = computeRefundNet;

@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   computeRefundNet,
+  findRefundPairs,
+  isPurchaseFullyRefunded,
+  netRefundAdjustments,
   pairRefunds,
   parseRefundLedger,
   type RefundLedgerRow,
@@ -515,5 +518,25 @@ describe("refunds zod validation", () => {
         row({ id: "bad", occurredOn: "10/12/2026", direction: "in", amountCents: 1_000 }),
       ]),
     ).toThrow();
+  });
+});
+
+// ---------------------------------------------------------- TASK-1.6 helpers
+
+describe("TASK-1.6 helpers (findRefundPairs / isPurchaseFullyRefunded / netRefundAdjustments)", () => {
+  it("expõe os helpers do brief com o mesmo comportamento do domínio", () => {
+    expect(findRefundPairs).toBe(pairRefunds);
+    expect(netRefundAdjustments).toBe(computeRefundNet);
+    expect(isPurchaseFullyRefunded(1_110, 1_110)).toBe(true);
+    expect(isPurchaseFullyRefunded(26_134, 21_332)).toBe(false);
+    expect(isPurchaseFullyRefunded(0, 0)).toBe(false);
+
+    const raw = fixtureRows();
+    const net = netRefundAdjustments(raw, { autoPair: true });
+    expect(net.totalCents).toBe(60_945);
+    expect(net.pairedCents).toBe(42_945);
+    expect(net.pendingCents).toBe(18_000);
+    expect(net.annulledPurchaseIds).toHaveLength(6);
+    expect(findRefundPairs(raw).pairs).toHaveLength(8);
   });
 });
