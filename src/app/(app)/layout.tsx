@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { signOutAction } from "@/features/auth/actions";
 
 export const metadata: Metadata = {
   title: "App",
@@ -30,6 +31,11 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
             <a href="/app" className="btn-ghost tap-target whitespace-nowrap">
               App
             </a>
+            <form action={signOutAction}>
+              <button type="submit" className="btn-ghost tap-target whitespace-nowrap">
+                Sair
+              </button>
+            </form>
           </nav>
         </div>
       </header>
