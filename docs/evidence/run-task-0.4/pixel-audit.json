@@ -1,0 +1,82 @@
+{
+  "screenshots": [
+    {
+      "file": "app-1440.png",
+      "width": 1440,
+      "height": 900,
+      "pixels": 1296000,
+      "exactTokenPixels": 1196750,
+      "exactTokenPct": 92.34,
+      "blackPixels": 953201,
+      "blackPct": 73.55,
+      "distinctColours": 949,
+      "violationPixels": 0,
+      "violationPct": 0.0,
+      "topViolations": []
+    },
+    {
+      "file": "app-390.png",
+      "width": 390,
+      "height": 1127,
+      "pixels": 439530,
+      "exactTokenPixels": 403848,
+      "exactTokenPct": 91.88,
+      "blackPixels": 253760,
+      "blackPct": 57.73,
+      "distinctColours": 987,
+      "violationPixels": 0,
+      "violationPct": 0.0,
+      "topViolations": []
+    },
+    {
+      "file": "landing-1440.png",
+      "width": 1440,
+      "height": 1553,
+      "pixels": 2236320,
+      "exactTokenPixels": 2102465,
+      "exactTokenPct": 94.01,
+      "blackPixels": 1721156,
+      "blackPct": 76.96,
+      "distinctColours": 1121,
+      "violationPixels": 0,
+      "violationPct": 0.0,
+      "topViolations": []
+    },
+    {
+      "file": "landing-390.png",
+      "width": 390,
+      "height": 2370,
+      "pixels": 924300,
+      "exactTokenPixels": 859246,
+      "exactTokenPct": 92.96,
+      "blackPixels": 546410,
+      "blackPct": 59.12,
+      "distinctColours": 1141,
+      "violationPixels": 0,
+      "violationPct": 0.0,
+      "topViolations": []
+    }
+  ],
+  "tokenHex": [
+    "#000000",
+    "#030705",
+    "#060d08",
+    "#0a140c",
+    "#0f1d12",
+    "#0d1a10",
+    "#0a1a0e",
+    "#123d1c",
+    "#1f8040",
+    "#2fbf60",
+    "#39ff7a",
+    "#4dffa0",
+    "#0a7a2c",
+    "#0b6b28",
+    "#001a08",
+    "#00120a",
+    "#b6ffcd",
+    "#c6ffdb",
+    "#ff6b6b",
+    "#2b0000"
+  ]
+}

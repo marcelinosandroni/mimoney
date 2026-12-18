@@ -1,0 +1,146 @@
+{
+  "baseUrl": "http://localhost:3100",
+  "generatedAt": "2026-12-18T11:15:05.025Z",
+  "results": [
+    {
+      "route": "/",
+      "viewport": "phone",
+      "width": 390,
+      "screenshot": "/home/ec2-user/mimoney/docs/evidence/run-task-0.4/screenshots/landing-390.png",
+      "consoleErrors": [],
+      "violations": [],
+      "audit": {
+        "htmlTheme": "matrix",
+        "bodyBg": "rgb(0, 0, 0)",
+        "bodyColor": "rgb(57, 255, 122)",
+        "bodyFont": "Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif",
+        "fonts": [
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope loaded",
+          "Manrope Fallback unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono loaded",
+          "JetBrains Mono Fallback unloaded"
+        ],
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "documentHeight": 2370,
+        "elements": 133
+      },
+      "distinctColours": 22
+    },
+    {
+      "route": "/app",
+      "viewport": "phone",
+      "width": 390,
+      "screenshot": "/home/ec2-user/mimoney/docs/evidence/run-task-0.4/screenshots/app-390.png",
+      "consoleErrors": [],
+      "violations": [],
+      "audit": {
+        "htmlTheme": "matrix",
+        "bodyBg": "rgb(0, 0, 0)",
+        "bodyColor": "rgb(57, 255, 122)",
+        "bodyFont": "Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif",
+        "fonts": [
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope loaded",
+          "Manrope Fallback unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono loaded",
+          "JetBrains Mono Fallback unloaded"
+        ],
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "documentHeight": 1127,
+        "elements": 94
+      },
+      "distinctColours": 26
+    },
+    {
+      "route": "/",
+      "viewport": "desktop",
+      "width": 1440,
+      "screenshot": "/home/ec2-user/mimoney/docs/evidence/run-task-0.4/screenshots/landing-1440.png",
+      "consoleErrors": [],
+      "violations": [],
+      "audit": {
+        "htmlTheme": "matrix",
+        "bodyBg": "rgb(0, 0, 0)",
+        "bodyColor": "rgb(57, 255, 122)",
+        "bodyFont": "Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif",
+        "fonts": [
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope loaded",
+          "Manrope Fallback unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono loaded",
+          "JetBrains Mono Fallback unloaded"
+        ],
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "documentHeight": 1553,
+        "elements": 133
+      },
+      "distinctColours": 22
+    },
+    {
+      "route": "/app",
+      "viewport": "desktop",
+      "width": 1440,
+      "screenshot": "/home/ec2-user/mimoney/docs/evidence/run-task-0.4/screenshots/app-1440.png",
+      "consoleErrors": [],
+      "violations": [],
+      "audit": {
+        "htmlTheme": "matrix",
+        "bodyBg": "rgb(0, 0, 0)",
+        "bodyColor": "rgb(57, 255, 122)",
+        "bodyFont": "Manrope, \"Manrope Fallback\", ui-sans-serif, system-ui, sans-serif",
+        "fonts": [
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope unloaded",
+          "Manrope loaded",
+          "Manrope Fallback unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono unloaded",
+          "JetBrains Mono loaded",
+          "JetBrains Mono Fallback unloaded"
+        ],
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "documentHeight": 900,
+        "elements": 94
+      },
+      "distinctColours": 26
+    }
+  ]
+}

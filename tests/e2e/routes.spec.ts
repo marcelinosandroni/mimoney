@@ -1,17 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Public landing", () => {
-  test("renders hero, stat cards and stack chips", async ({ page }) => {
+  test("renders hero, capability cards and stack chips", async ({ page }) => {
     await page.goto("/");
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("MiMoney").first()).toBeVisible();
 
-    // Asserted by the card's *label*, not its value. A value like "R$ 24M" was here
-    // once, and it made this test a second source of truth for the sample content:
-    // editing the page copy broke a test that was supposed to be about layout. The
-    // layout is what E2E is good at.
-    await expect(page.getByText("Usuários ativos")).toBeVisible();
-    await expect(page.getByText("99,98%")).toBeVisible();
+    // Asserted by section labels, not by numbers: the shell makes no numeric
+    // claims until the domain reads them from the ledger (Phase 2).
+    await expect(page.getByText("Ledger único")).toBeVisible();
+    await expect(page.getByText("Contas e dívidas")).toBeVisible();
     await expect(page.getByText("Next.js 16")).toBeVisible();
     await expect(page.getByText("Tecnologia em produção")).toBeVisible();
   });
@@ -31,43 +30,52 @@ test.describe("App area", () => {
   });
 });
 
-test.describe("Theme", () => {
-  // The design system ships two palettes in one token file, switched by a
-  // data-theme attribute the boot script restores before the first paint. The
-  // contract that matters: cycling works, the choice survives a reload, and
-  // an unknown stored value falls back instead of leaving the page bare.
-  test("cycles both themes and keeps the choice across a reload", async ({ page }) => {
+test.describe("Theme (dark only)", () => {
+  // MiMoney ships ONE palette: Matrix, server-rendered as data-theme="matrix"
+  // on <html>. No switcher, no boot script, no light mode.
+  test("pins the matrix palette on <html> with no switcher or boot script", async ({
+    page,
+  }) => {
     await page.goto("/");
 
-    // No storage yet: the page renders the default palette with no attribute.
-    await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "matrix");
+    await expect(page.getByRole("button", { name: /switch theme/i })).toHaveCount(0);
+    await expect(page.locator('script[src="/theme-init.js"]')).toHaveCount(0);
 
-    const switcher = page.getByRole("button", { name: /switch theme/i });
-    await switcher.click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "phosphor");
-
-    // The boot script restored it BEFORE the first paint — no flash of the
-    // other palette. The boot is a served file, not inline HTML, so the
-    // assertion is on the file itself: it must be served, and it must read
-    // the same storage key the switcher writes.
     const boot = await page.request.get("/theme-init.js");
-    expect(boot.status()).toBe(200);
-    expect(await boot.text()).toContain("sdd:theme:v1");
-
-    await page.reload();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "phosphor");
-
-    await page.getByRole("button", { name: /switch theme/i }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
+    expect(boot.status()).toBe(404);
   });
 
-  test("an unknown stored theme falls back to the default", async ({ page }) => {
+  test("applies the matrix tokens: black ground, green text, error red, Manrope + JetBrains Mono", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await page.evaluate(() => window.localStorage.setItem("sdd:theme:v1", "nonsense"));
-    await page.reload();
-    // "nonsense" is rejected by the boot script, so the page renders the
-    // default palette — the attribute stays absent rather than becoming garbage.
-    await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
+
+    const tokens = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const body = getComputedStyle(document.body);
+      const mono = document.querySelector(".font-mono, .label-mono");
+      return {
+        bodyBg: body.backgroundColor,
+        bodyColor: body.color,
+        bodyFont: body.fontFamily,
+        monoFont: mono ? getComputedStyle(mono).fontFamily : "",
+        error: root.getPropertyValue("--color-error").trim(),
+        secondary: root.getPropertyValue("--color-text-secondary").trim(),
+        muted: root.getPropertyValue("--color-text-muted").trim(),
+        base: root.getPropertyValue("--color-surface-base").trim(),
+      };
+    });
+
+    expect(tokens.bodyBg).toBe("rgb(0, 0, 0)");
+    expect(tokens.bodyColor).toBe("rgb(57, 255, 122)");
+    expect(tokens.bodyFont).toMatch(/Manrope/i);
+    expect(tokens.monoFont).toMatch(/JetBrains Mono/i);
+    // The minifier folds #000000 to #000; both are the same black.
+    expect(tokens.base.toLowerCase()).toMatch(/^#000(000)?$/);
+    expect(tokens.error.toLowerCase()).toBe("#ff6b6b");
+    expect(tokens.secondary.toLowerCase()).toBe("#2fbf60");
+    expect(tokens.muted.toLowerCase()).toBe("#1f8040");
   });
 });
 

@@ -4,12 +4,12 @@
    THE THEME IS AN ASSET, NOT A LINE IN THIS FILE.
 
    Every token — surface, text, border, accent, font, size, radius,
-   space — lives in `./theme.css`, which is a verbatim copy of
-   `themes/matrix/tokens.css` at the root of this package. The
-   copy has to live here because Turbopack refuses an `@import`
-   that leaves the project root, so the canonical file is copied in
-   at scaffold time and `tests/theme.test.mjs` asserts the two are
-   byte-identical.
+   space — lives in `./theme.css`, which is the canonical token file
+   for this app: the Matrix palette (dark only), ported from
+   `~/marcelinosandroni.github.io/src/app/globals.css` →
+   `[data-theme="matrix"]`. `tests/unit/theme-tokens.test.ts` asserts
+   that the `[data-theme="matrix"]` block restates every colour token
+   in `@theme` and that no token is blue-dominant.
 
    Everything below this line is the app layer: base styles,
    primitives and utilities, which are free to be app-specific.
@@ -28,6 +28,12 @@
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
+    /* The root paints too, not just <body>: every element that inherits from
+       <html> (head/meta/link included) must inherit Matrix green, never the
+       UA's default white, so no computed colour sits off the ramp. */
+    background-color: var(--color-surface-base);
+    color: var(--color-text-primary);
+    outline-color: var(--color-primary);
   }
 
   body {
@@ -35,8 +41,11 @@
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    /* Tier 0: structural micro-dot grid */
-    background-image: radial-gradient(#ffffff08 1px, #0000 1px);
+    /* Tier 0: structural micro-dot grid (Matrix green, never grey) */
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--color-border-prominent) 65%, transparent) 1px,
+      transparent 1px
+    );
     background-size: 24px 24px;
   }
 
@@ -45,8 +54,16 @@
     outline-offset: 2px;
   }
 
+  /* The textarea resize grip is painted by the UA in #999999 — a grey that is
+     not on the Matrix ramp and cannot be recoloured. On a black page it reads
+     as a stray light pixel cluster; the fields in this app are short notes, so
+     the grip is removed rather than shipped off-palette. */
+  textarea {
+    resize: none;
+  }
+
   ::selection {
-    background: rgba(186, 243, 54, 0.25);
+    background: rgba(57, 255, 122, 0.25);
     color: var(--color-text-primary);
   }
 
@@ -88,8 +105,8 @@
       transform 100ms ease;
   }
   .btn-primary:hover {
-    background-color: #c8f75a;
-    box-shadow: 0 0 16px rgba(186, 243, 54, 0.3);
+    background-color: var(--color-primary-dim);
+    box-shadow: 0 0 16px rgba(57, 255, 122, 0.3);
   }
   .btn-primary:active {
     transform: scale(0.98);
@@ -116,7 +133,7 @@
   }
   .btn-secondary:hover {
     border-color: var(--color-text-secondary);
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: rgba(57, 255, 122, 0.06);
   }
 
   .btn-ghost {
@@ -197,8 +214,8 @@
     border-color: var(--color-border-prominent);
   }
   .chip-active {
-    background-color: rgba(186, 243, 54, 0.08);
-    border-color: rgba(186, 243, 54, 0.4);
+    background-color: rgba(57, 255, 122, 0.08);
+    border-color: rgba(57, 255, 122, 0.4);
     color: var(--color-primary);
   }
 
@@ -348,10 +365,10 @@
       box-shadow: 0 0 0 0 var(--mint-accent-glow);
     }
     70% {
-      box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+      box-shadow: 0 0 0 6px rgba(57, 255, 122, 0);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+      box-shadow: 0 0 0 0 rgba(57, 255, 122, 0);
     }
   }
 

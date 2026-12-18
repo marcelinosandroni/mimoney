@@ -1,10 +1,8 @@
 /**
  * The site footer.
  *
- * A landing page without a footer reads as unfinished: the visitor reaches the
- * end of the argument and finds nothing to hold on to. One row, the product
- * identity, the way in, and the small print — deliberately thin, because the
- * footer is metadata, not content.
+ * One row, the product identity, the way in, and the small print — deliberately
+ * thin, because the footer is metadata, not content.
  */
 export function SiteFooter() {
   return (
@@ -15,16 +13,16 @@ export function SiteFooter() {
             <span className="text-primary" aria-hidden="true">
               {">_"}
             </span>{" "}
-            [APP NAME]
+            MiMoney
           </p>
           <p className="mt-2 max-w-md text-body-sm text-text-secondary">
-            [ONE-LINE DESCRIPTION — the same promise the hero makes, restated once.]
+            Controle financeiro pessoal: um ledger só, do lançamento à previsão.
           </p>
         </div>
 
-        <nav aria-label="Footer" className="flex flex-wrap items-center gap-1">
+        <nav aria-label="Rodapé" className="flex flex-wrap items-center gap-1">
           <a href="/" className="btn-ghost tap-target">
-            Home
+            Início
           </a>
           <a href="/app" className="btn-ghost tap-target">
             App
@@ -33,7 +31,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container-grid mt-8">
-        <p className="label-mono">© [YEAR] [COMPANY]. All rights reserved.</p>
+        <p className="label-mono">MiMoney · dark only · tema Matrix</p>
       </div>
     </footer>
   );

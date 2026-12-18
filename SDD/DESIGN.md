@@ -57,18 +57,16 @@ decision; do not imitate the surface.
 
 ## 🎨 2. TOKENS (SOURCE OF TRUTH)
 
-> Tokens live in **`themes/carbon/tokens.css`** in the `@theme` block (Tailwind v4).
-> In your app, that file is `src/app/theme.css`, which `src/app/globals.css`
-> imports. Edit the tokens in **that** file and nowhere else.
+> Tokens live in **`src/app/theme.css`** in the `@theme static` block (Tailwind v4),
+> with the `[data-theme="matrix"]` block restating every colour token. `src/app/globals.css`
+> imports it. Edit the tokens in **that** file and nowhere else.
 > **Never** write a hex literal in a component.
 
-The copy in your app is not the master: it is a verbatim copy of this package's
-`themes/carbon/tokens.css`, written at scaffold time. The copy has to live inside
-the app because Turbopack refuses an `@import` that leaves the project root — which is
-a bundler constraint, not a design decision, and it is why a second stack imports this
-design instead of reinventing it. `check-rules` RULE 7 compares this section against
-the token file on every run and **fails if it reads zero tokens**, so the comparison
-can never pass by finding nothing.
+The palette is **Matrix, dark only**, ported from
+`~/marcelinosandroni.github.io/src/app/globals.css` → `[data-theme="matrix"]`.
+`tests/unit/theme-tokens.test.ts` compares the `[data-theme="matrix"]` block against
+`@theme static` on every run and **fails if the two drift** or if any token hex is
+blue-dominant, so the comparison can never pass by finding nothing.
 
 ### Colours
 
@@ -80,60 +78,65 @@ decoration, which is what §1's reference matrix means by "signal".
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `surface` | `#111319` | base of panels/cards |
-| `surface-base` | `#0A0D12` | root canvas (Tier 0) |
-| `surface-raised` | `#11151C` | cards and containers (Tier 1) |
-| `surface-overlay` | `#181E27` | modals, dropdowns, code headers (Tier 2) |
-| `surface-container` | `#1D2025` | neutral containers |
-| `surface-container-high` | `#272A30` | elevated containers |
-| `surface-container-highest` | `#32353B` | maximum container contrast |
-| `surface-bright` | `#36393F` | very elevated surfaces |
-| `on-surface` | `#E1E2EA` | text/icons on a surface |
-| `border-subtle` | `#1E2633` | card border (Tier 1) |
-| `border-prominent` | `#2D384B` | overlay border (Tier 2) |
-| `outline` | `#8D937B` | outline/focus |
-| `outline-variant` | `#434935` | outline variant |
+| `surface` | `#000000` | base of panels/cards |
+| `surface-base` | `#000000` | root canvas (Tier 0) |
+| `surface-raised` | `#030705` | cards and containers (Tier 1) |
+| `surface-overlay` | `#060D08` | modals, dropdowns, code headers (Tier 2) |
+| `surface-container-low` | `#030705` | low containers |
+| `surface-container` | `#060D08` | neutral containers |
+| `surface-container-high` | `#0A140C` | elevated containers |
+| `surface-container-highest` | `#0F1D12` | maximum container contrast |
+| `surface-bright` | `#0D1A10` | very elevated surfaces |
+| `on-surface` | `#39FF7A` | text/icons on a surface |
+| `border-subtle` | `#0A1A0E` | card border (Tier 1) |
+| `border-prominent` | `#123D1C` | overlay border (Tier 2) |
+| `outline` | `#2FBF60` | outline/focus |
+| `outline-variant` | `#123D1C` | outline variant |
 
-#### Text — a contrast ramp, warm at the top
+#### Text — a green contrast ramp on black
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `text-primary` | `#F4F1EA` | primary text (warm editorial off-white) |
-| `text-secondary` | `#94A3B8` | secondary text |
-| `text-muted` | `#56657A` | tertiary / decorative text |
+| `text-primary` | `#39FF7A` | primary text (Matrix green) |
+| `text-secondary` | `#2FBF60` | secondary text |
+| `text-muted` | `#1F8040` | tertiary / decorative text |
 
 #### Signals — meaning, and only meaning
 
 | Token | Hex | Means |
 | --- | --- | --- |
-| `primary` | `#BAF336` | **Neon lime** — the primary action, the selected state, the one thing that matters on this screen |
-| `on-primary` | `#0A0D12` | text on lime |
-| `primary-container` | `#BAF336` | lime as a container |
-| `on-primary-container` | `#253600` | text on a lime container |
-| `secondary` | `#45DFA4` | **Mint** — success, healthy delta, positive change |
-| `on-secondary` | `#003825` | text on mint |
-| `tertiary` | `#93C5FD` | **Slate blue** — taxonomy, categories, informational tags |
-| `on-tertiary` | `#003257` | text on tertiary |
-| `error` | `#FFB4AB` | failure |
-| `on-error` | `#690005` | text on error |
-| `error-container` | `#93000A` | error as a container |
-| `kpi-accent-glow` | `rgba(186,243,54,0.12)` | lime accent glow |
-| `mint-accent-glow` | `rgba(52,211,153,0.12)` | mint accent glow |
+| `primary` | `#39FF7A` | **Matrix green** — the primary action, the selected state, the one thing that matters on this screen |
+| `primary-dim` | `#2FBF60` | primary hover/pressed |
+| `on-primary` | `#001A08` | text on green |
+| `primary-container` | `#39FF7A` | green as a container |
+| `on-primary-container` | `#001A08` | text on a green container |
+| `secondary` | `#39FF7A` | **green** — success, healthy delta, positive change |
+| `secondary-container` | `#0A7A2C` | secondary as a container |
+| `on-secondary-container` | `#B6FFCD` | text on a secondary container |
+| `on-secondary` | `#001A08` | text on secondary |
+| `tertiary` | `#4DFFA0` | **light green** — taxonomy, categories, informational tags |
+| `on-tertiary` | `#00120A` | text on tertiary |
+| `tertiary-container` | `#0B6B28` | tertiary as a container |
+| `on-tertiary-container` | `#C6FFDB` | text on a tertiary container |
+| `error` | `#FF6B6B` | failure |
+| `on-error` | `#2B0000` | text on error |
+| `kpi-accent-glow` | `rgba(57,255,122,0.12)` | green accent glow |
+| `mint-accent-glow` | `rgba(57,255,122,0.10)` | green accent glow |
 
-> **Accent rule:** only **one** signal colour competes per screen. Lime (`primary`) is
-> the action. Mint (`secondary`) is status. Slate blue (`tertiary`) is taxonomy. Never
-> all three at once — and if the screen has nothing to say, none of them.
+> **Accent rule:** only **one** signal colour competes per screen. Green (`primary`) is
+> the action. Green (`secondary`) is status. Light green (`tertiary`) is taxonomy.
+> Red (`error`) is failure and nothing else. **No blue anywhere in the ramp** — the
+> token test fails on any blue-dominant hex.
 
-### Typography — a three-font matrix
+### Typography — a two-font matrix
 
-Three families, three jobs, no overlap. A font that could do another family's job is
+Two families, two jobs, no overlap. A font that could do another family's job is
 one too many.
 
 | Family | Role | Rule |
 | --- | --- | --- |
 | **Manrope** | Structural geometric core: headlines, body, large numbers | weight 400–800 |
 | **JetBrains Mono** | Instrumentation: tags, paths, step indexes, ids, timestamps, metadata | `letter-spacing: 0.06em` in CAPS for chrome; normal tracking inline |
-| **Playfair Display** | Editorial voice: pull quotes, asides, a moment of emphasis | Italic/medium only. Sparingly. Never for UI labels. |
 
 All via `next/font/google` (zero layout shift, zero external request). See
 [tailwind.md](./stacks/tailwind.md).
@@ -152,7 +155,6 @@ All via `next/font/google` (zero layout shift, zero external request). See
 | `body-lg` | Manrope | 17 / 400 / 28 | — | main body |
 | `body-md` | Manrope | 15 / 400 / 24 | — | default body |
 | `body-sm` | Manrope | 13 / 400 / 20 | — | dense body |
-| `editorial-quote` | Playfair | 26 / 500 / 36 | -0.01em | quote |
 | `code-inline` | JetBrains Mono | 13 / 500 / 18 | -0.01em | inline code |
 | `label-mono` | JetBrains Mono | 11 / 600 / 16 | +0.06em | technical label (CAPS) |
 
@@ -448,40 +450,37 @@ defect a user feels and cannot name.
 
 ---
 
-## 🎨 7. THEMES (two palettes, one file)
+## 🎨 7. THEMES (one palette, dark only)
 
-`themes/carbon/tokens.css` carries TWO themes in `[data-theme]` blocks, and the
+`src/app/theme.css` carries ONE theme in a `[data-theme="matrix"]` block, and the
 mechanism is one file on purpose: Tailwind v4 compiles every utility to
-`var(--color-*)`, so overriding the variable under a selector restyles the whole app
-without touching a component.
+`var(--color-*)`, so the attribute is the single switch the app ships.
 
 | Theme | Ground | Accent | The register |
 | --- | --- | --- | --- |
-| **carbon** (default) | obsidian slate `#0A0D12` | neon lime `#BAF336` | §1's discipline, daily wear |
-| **phosphor** | black `#000000` | phosphor green `#39FF7A` | the film itself, for an entrance |
+| **matrix** (the only theme) | black `#000000` | Matrix green `#39FF7A` | the film itself, always on |
 
 **Rules, and why they exist:**
 
 - **A theme that omits a token does NOT fail to load.** It inherits the previous
-  theme's value and the page renders ~95% correct — far harder to notice than an
-  obviously broken page. So `tests/theme.test.mjs` asserts every block restates every
-  colour token, and that no block *resolves* a token it should define (`var()` inside
-  a theme is a no-op that looks like it worked).
-- **The default is restated as a block too**, so a reviewer compares themes against
-  themes in one place instead of a block against `@theme`.
-- **Switching is one attribute.** `src/shared/lib/theme.ts` owns the typed contract
-  (fail-safe resolver, storage key), the header carries the cycle button, and
-  `public/theme-init.js` restores the stored choice BEFORE the first paint — a theme
-  picker whose preference flashes the wrong palette on every load is worse than none.
-- **A third theme is a decision, not a copy.** It needs the completeness test to pass
-  and a reason the other two cannot serve.
+  value and the page renders ~95% correct — far harder to notice than an obviously
+  broken page. So `tests/unit/theme-tokens.test.ts` asserts the `[data-theme="matrix"]`
+  block restates every colour token in `@theme static`, with the same value, and that
+  no token hex is blue-dominant.
+- **The palette is pinned in the HTML.** `<html data-theme="matrix">` is server-rendered
+  in `src/app/layout.tsx`: no theme switcher, no `localStorage`, no boot script — there
+  is nothing that can flash the wrong palette because there is no second palette.
+- **The contract is typed.** `src/shared/lib/theme.ts` owns the single id
+  (`THEME_IDS = ["matrix"]`), the attribute name, and a fail-safe resolver that turns
+  anything unrecognised into `matrix`.
+- **A second theme is a decision, not a copy.** It needs the completeness test to pass,
+  a reason Matrix cannot serve, and an explicit change to the dark-only rule.
 
 ---
 
 ## 🌧 8. SIGNATURE (the rain is opt-in)
 
-The boot rain (`themes/carbon/signature/`, copied into
-`src/shared/ui/signature/`) is the ONE place the reference is allowed to show its
+The boot rain (`src/shared/ui/signature/`) is the ONE place the reference is allowed to show its
 surface. §1 is explicit that the rain is not daily wear; this section is where that
 becomes concrete.
 
@@ -491,9 +490,8 @@ becomes concrete.
 - **When:** an entrance, a boot sequence, a splash. Not on a dashboard, not on a form,
   not "because the page is loading" — the terminal teaser already covers that.
 - **How:** `<MatrixRain />` plus the css import, mounted deliberately. **No template
-  mounts it** — `tests/theme.test.mjs` fails if any template file references
-  `matrix-rain`, because a design system that turns its own special effects on by
-  default is a costume, not a system.
+  mounts it** — a design system that turns its own special effects on by default is a
+  costume, not a system.
 - **Reduced motion parks it, it does not remove it:** no animation, dimmed, stable —
   a frozen wall of characters over the reader's content is exactly what the preference
   asks us not to do.
@@ -532,6 +530,6 @@ This section is the reason the rest of the document is worded the way it is.
 - ❌ **Editing this document to describe a project.** If a change is only true of your
   app, it does not belong here. `APP.md` is where that goes.
 - ❌ **A second source of truth for a token.** If a value is not in
-  `themes/carbon/tokens.css` and documented in §2, it does not exist.
+  `src/app/theme.css` and documented in §2, it does not exist.
 - ❌ **Treating §1's references as a surface to copy.** Borrow the discipline. The
   Matrix is about a number that matters on an obsidian ground, not about glowing green.

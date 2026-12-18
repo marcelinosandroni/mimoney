@@ -91,7 +91,7 @@
    rather than as two different pieces of text stacked. */
 .matrix-rain__head {
   display: block;
-  color: color-mix(in oklab, var(--color-primary) 30%, #ffffff);
+  color: var(--color-tertiary);
   text-shadow: 0 0 8px var(--color-primary);
 }
 

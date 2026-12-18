@@ -4,10 +4,11 @@ import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: {
-    default: "[APP NAME]",
-    template: "%s | [APP NAME]",
+    default: "MiMoney",
+    template: "%s | MiMoney",
   },
-  description: "[ONE-LINE DESCRIPTION]",
+  description:
+    "Controle financeiro pessoal: contas, lançamentos e previsão em um só ledger.",
 };
 
 /**
@@ -26,7 +27,7 @@ export default function MarketingLayout({
         href="#main"
         className="tap-target sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-100 focus:rounded-md focus:bg-primary focus:px-4 focus:text-body-sm focus:font-semibold focus:text-on-primary"
       >
-        Skip to main content
+        Pular para o conteúdo
       </a>
       <SiteHeader />
       <main id="main">{children}</main>

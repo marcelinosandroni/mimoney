@@ -19,6 +19,8 @@
     "test:unit": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "theme:qa": "node scripts/theme-qa.mjs",
+    "theme:audit": "python3 scripts/theme-audit.py",
     "test:e2e:ui": "playwright test --ui",
     "env:check": "node --conditions=react-server src/lib/server/env.ts",
     "mcp": "node src/lib/mcp/stdio.ts",

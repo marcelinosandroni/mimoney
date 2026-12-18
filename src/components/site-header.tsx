@@ -1,5 +1,3 @@
-import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
-
 /**
  * The site header.
  *
@@ -9,8 +7,8 @@ import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
  *
  * Sticky and translucent on purpose: on a page as short as a landing page it
  * is mostly furniture, but the visitor who scrolls must always see the way
- * into the app. The blur reads as chrome without a solid band cutting the
- * hero in half.
+ * into the app. Dark only — no theme control, because there is only one
+ * palette (Matrix).
  */
 export function SiteHeader() {
   return (
@@ -23,18 +21,16 @@ export function SiteHeader() {
           <span className="text-primary" aria-hidden="true">
             {">_"}
           </span>
-          [APP NAME]
+          MiMoney
         </a>
 
         {/*
-          The nav scrolls instead of wrapping on a phone: six labels plus the
-          brand and the CTA do not fit 390px, and a second row would double the
-          header height. The mask fade says "there is more" — without it the
-          last label is simply cut, which reads as a bug rather than as an
-          invitation.
+          The nav scrolls instead of wrapping on a phone: labels plus the brand
+          and the CTA do not fit 390px, and a second row would double the
+          header height. The mask fade says "there is more".
         */}
         <nav
-          aria-label="Main"
+          aria-label="Principal"
           className="nav-scroller flex items-center gap-1 overflow-x-auto"
         >
           {NAV.map((item) => (
@@ -49,9 +45,8 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1">
-          <ThemeSwitcher />
           <a href="/app" className="btn-secondary tap-target whitespace-nowrap">
-            Open app
+            Abrir app
           </a>
         </div>
       </div>
@@ -61,7 +56,7 @@ export function SiteHeader() {
 
 /** Section links of the landing page. Keep them in sync with the page itself. */
 const NAV = [
-  { href: "/#product", label: "Product" },
-  { href: "/#numbers", label: "Numbers" },
+  { href: "/#produto", label: "Produto" },
+  { href: "/#capacidades", label: "Capacidades" },
   { href: "/#stack", label: "Stack" },
 ] as const;
