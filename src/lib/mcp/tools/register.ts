@@ -8,6 +8,7 @@
 
 import { registerTool } from "../registry";
 import { buildReadTools, type ReadSource } from "./read";
+import { type BillWriteSource, buildWriteBillTools } from "./write-bills";
 import {
   buildWriteTransactionTools,
   type TransactionWriteSource,
@@ -54,6 +55,38 @@ const lazyWriteSource: TransactionWriteSource = {
     (await getWriteSource()).deleteTransfer(ownerId, transferId),
 };
 
+let realBillWriteSource: BillWriteSource | null = null;
+
+async function getBillWriteSource(): Promise<BillWriteSource> {
+  if (!realBillWriteSource) {
+    const mod = await import("./write-bills-source");
+    realBillWriteSource = mod.createSupabaseBillWriteSource();
+  }
+  return realBillWriteSource;
+}
+
+const lazyBillWriteSource: BillWriteSource = {
+  accounts: async (ownerId) => (await getBillWriteSource()).accounts(ownerId),
+  getBill: async (ownerId, billId) =>
+    (await getBillWriteSource()).getBill(ownerId, billId),
+  insertBill: async (ownerId, bill) =>
+    (await getBillWriteSource()).insertBill(ownerId, bill),
+  updateBill: async (ownerId, bill) =>
+    (await getBillWriteSource()).updateBill(ownerId, bill),
+  insertBillIfAbsent: async (ownerId, bill) =>
+    (await getBillWriteSource()).insertBillIfAbsent(ownerId, bill),
+  getTransactions: async (ownerId) =>
+    (await getBillWriteSource()).getTransactions(ownerId),
+  insertTransactionIdempotent: async (ownerId, transaction) =>
+    (await getBillWriteSource()).insertTransactionIdempotent(ownerId, transaction),
+  deleteTransaction: async (ownerId, transactionId) =>
+    (await getBillWriteSource()).deleteTransaction(ownerId, transactionId),
+  linkBillPayment: async (ownerId, billId, status, transactionId) =>
+    (await getBillWriteSource()).linkBillPayment(ownerId, billId, status, transactionId),
+  linkRefund: async (ownerId, refundId, purchaseId) =>
+    (await getBillWriteSource()).linkRefund(ownerId, refundId, purchaseId),
+};
+
 const lazySource: ReadSource = {
   accounts: async (ownerId) => (await getSource()).accounts(ownerId),
   transactions: async (ownerId) => (await getSource()).transactions(ownerId),
@@ -61,12 +94,15 @@ const lazySource: ReadSource = {
   salary: async (ownerId) => (await getSource()).salary(ownerId),
 };
 
-/** Registers the read tools + transaction write tools (TASK-4.2). */
+/** Registers the read tools + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3). */
 export function registerBuiltinTools(): void {
   for (const tool of buildReadTools(lazySource)) {
     registerTool(tool);
   }
   for (const tool of buildWriteTransactionTools(lazyWriteSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildWriteBillTools(lazyBillWriteSource)) {
     registerTool(tool);
   }
 }
