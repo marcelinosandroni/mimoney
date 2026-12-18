@@ -1,0 +1,71 @@
+data,estabelecimento,tipo,valor,categoria,detalhe,fonte
+2026-12-10,Smart Travel S.a.,saida,261.34,transporte,"Passagem para Trussu/CE (casa da sogra Dido, mãe da Ana) — 2 passagens: Marcelino + Ana",Comprovante_20261210_231658.pdf
+2026-12-10,99 Tecnologia Ltda,saida,29.40,transporte,Corrida 99 — ida ao shopping,Comprovante_20261210_231658.pdf
+2026-12-10,C E A,saida,110.00,compras_marcelino,Camisa de Natal do Marcelino — R$ 110,Comprovante_20261210_231658.pdf
+2026-12-10,C E A,saida,489.94,presente_natal_familia,Vestido sogra ~140 + joia sogra ~50 + 3 vestidos sobrinhas ~100 cada (300),Comprovante_20261210_231658.pdf
+2026-12-10,Inditex Brasil Ltda (Zara),saida,89.00,compras_marcelino,Roupa do Marcelino,Comprovante_20261210_231658.pdf
+2026-12-10,Drm Comercio de Alimentos E Bebidas Ltda,saida,10.56,comida,Complemento do jantar (parte foi no cartão Alelo refeição),Comprovante_20261210_231658.pdf
+2026-12-10,Bytedance Brasil Tecnologia Ltda (TikTok Shop),saida,36.43,compras_ana,Compra no TikTok Shop — da Ana,Comprovante_20261210_231658.pdf
+2026-12-10,Programa Bolsa Familia,entrada,691.00,beneficio_social,Benefício do governo — crédito em conta,Comprovante_20261210_231658.pdf
+2026-12-07,Ebanx,saida,59.46,a_classificar,Pix Ebanx — origem não informada,Comprovante_20261210_231658.pdf
+2026-12-07,Francisco Edinardo Monte Oliveira,saida,10.00,pix_pessoa,Pix para pessoa física — não informado,Comprovante_20261210_231658.pdf
+2026-12-07,Maria Da Conceicao de Sousa Barbosa,saida,38.00,pix_pessoa,Pix para pessoa física — não informado,Comprovante_20261210_231658.pdf
+2026-12-04,Luan Emanuel Machado Alves,entrada,200.00,emprestimo_recebido,Pagamento parcial do empréstimo de R$ 300 (faltam R$ 100),Comprovante_20261210_231658.pdf
+2026-12-03,99 Food Ltda,saida,31.02,comida,Delivery 99 Food,Comprovante_20261210_231658.pdf
+2026-12-03,99 Food Ltda,saida,35.20,comida,Delivery 99 Food,Comprovante_20261210_231658.pdf
+2026-12-03,Ibiimoveis Consultoria Imobiliaria Ltda,entrada,1350.00,aluguel_recebido,Repasse do aluguel da casa de SP,Comprovante_20261210_231658.pdf
+2026-12-02,24/7 Market,saida,3.99,comida,Mercado,Comprovante_20261210_231658.pdf
+2026-12-11,24/7 Market,saida,9.99,comida,Compra pequena no mini market 24/7,Comprovante_20261211_130338.pdf
+2026-12-11,Pix Ana (MEI 30.435.065/0001-20),saida,19.00,telefonia_internet,Internet do apartamento — parcela de novembro,Comprovante_20261211_130338.pdf
+2026-12-11,Pix Ana (MEI 30.435.065/0001-20),saida,120.00,telefonia_internet,Conta de telefone — Brisanet,Comprovante_20261211_130338.pdf
+2026-12-11,Pix Ana (MEI 30.435.065/0001-20),saida,30.00,lavanderia,Lavar roupa na lavanderia,Comprovante_20261211_130338.pdf
+2026-12-11,Pix Ana (MEI 30.435.065/0001-20),saida,70.00,comida,Compra no mini market,Comprovante_20261211_130338.pdf
+2026-12-11,Andreia Patricia Goncalves,saida,30.00,presente_natal_familia,presente Ana Valentina; nao enviar mais,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-11,Clube Pix do Milhao Beneficios E Vantage,saida,29.98,rifa,rifa online,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Andreia Patricia Goncalves,saida,300.00,presente_natal_familia,presente Ana Valentina; nao enviar mais,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,11.10,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Devolucao Pix 99 Tecnologia Ltda,entrada,11.10,transporte,estorno de corrida cancelada,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,11.10,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Devolucao Pix 99 Tecnologia Ltda,entrada,11.10,transporte,estorno de corrida cancelada,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,11.00,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Devolucao Pix 99 Tecnologia Ltda,entrada,11.00,transporte,estorno de corrida cancelada,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,10.30,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Bytedance Brasil Tecnologia Ltda,saida,69.54,compras_ana,Compra no TikTok Shop — da Ana,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,14.10,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Jose Leonildo Damiao,saida,22.50,comida,ciriguela mercado,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,Tania Cristina Santos Felizola,saida,80.00,a_classificar,nao lembra o que e,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,99 Tecnologia Ltda,saida,15.90,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-14,30.435.065 Ana Cristina Rodrigues Da Sil,saida,30.00,conta_secundaria,conta secundaria do casal,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Antonio Luiz Dos Santos Rodrigues,saida,40.00,comida,provavel,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Marcelino Sandroni Dias,entrada,3800.00,salario_vale,transferencia da outra conta / vale 40%,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Jacimar Duarte Da Costa Dimas,saida,400.00,pagamento_divida,"cadeiras; total ~2500, falta ~1400, parcela mensal",web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Distribuidora de Alimentos Fartura S A,saida,124.39,comida,Compra em distribuidora de alimentos,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,99 Tecnologia Ltda,saida,10.30,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Distribuidora de Alimentos Fartura S A,saida,21.74,comida,Compra em distribuidora de alimentos,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Antonia Tânia de Lima Ferreira,saida,10.00,comida,provavel,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Christiane Cruz Pereira,entrada,180.00,estorno,"pagamento cancelado Beach Class Terraco, virada do ano",web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Smart Travel S.a.,saida,261.34,transporte,Passagem Smart Travel,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Devolucao Pix Bytedance Brasil Tecnologia Ltda,entrada,69.54,compras_ana,estorno compra calcinha cancelada,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Mary Helen Rodrigues Feitosa Da Silva,saida,100.00,compras_ana,parcela atrasada perfume de 700,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Antonia Da Paz Feitosa do Nascimento,saida,230.00,pagamento_divida,pago a Antonia da Paz p/ repassar a prima dela (Paizinha) — compras de cozinha nao usadas; divida com a Paizinha ENCERRADA,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,Devolucao Pix Smart Travel S.a.,entrada,213.32,transporte,estorno onibus Guanabara cancelado,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-15,30.435.065 Ana Cristina Rodrigues Da Sil,saida,300.00,pagamento_divida,"pagamento Antonio da Rede (via conta secundaria/C6); pagou 300, falta ~700",web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,24/7 Market,saida,47.91,comida,Compra no mini market 24/7,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,30.435.065 Ana Cristina Rodrigues Da Sil,entrada,11.39,estorno,"troco apos seguro ~19 da conta secundaria, abate em conta_secundaria",web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,99 Tecnologia Ltda,saida,21.82,transporte,corrida app,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,64 443 182 Uedson Lopes Pinheiro,saida,24.00,comida,coxinha e todynho,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,Fernando Dos Santos,saida,33.30,transporte,frete das bagagens,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,F. Peres Teixeira Artigos de Armarinho,saida,233.00,presente_natal_familia,presentes rodoviaria Fortaleza,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,Hugo Cayo Carnauba Araujo,saida,6.00,comida,2 aguas,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,Smirna Vidianne Lacerda Duarte,saida,95.00,comida,almoco na viagem,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,Gabriela Petrola Rodrigues,saida,50.00,comida,sorvetes e refrigerante,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-16,30.435.065 Ana Cristina Rodrigues Da Sil,saida,2000.00,reserva_investimento,"aplicado 100% CDI, resgate em 1 dia",web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Marcia Dias de Brito,saida,95.00,presente_natal_familia,perfume pai da Ana,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Antonia Da Paz Feitosa do Nascimento,saida,30.00,transporte,corrida bagagens truso -> casa da sogra,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Cicera Feitosa Pereira,saida,2.50,comida,coentro,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Nayara Leandro Feitosa,saida,50.00,comida,galinha caipira,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Roniel Leandro Feitosa,saida,40.00,a_classificar,perguntar esposa,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Francisco Leilismar Lima Leite,saida,70.00,comida,3 queijos compra da Ana,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Nayara Leandro Feitosa,saida,50.00,a_classificar,perguntar esposa,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-17,Jean Carlos Bandeira Brito,saida,120.00,animais_galinheiro,3 galinhas + 1 galo total 230; pago 120; falta 110 vence 18/12,web-4020aea17d261cee-Comprovante_20261218_021011.pdf
+2026-12-18,Jean Carlos Bandeira Brito,saida,110.00,animais_galinheiro,3 galinhas + 1 galo — restante pago em 18/12 (total 230; 120 pago 17/12),informado pelo titular 18/12

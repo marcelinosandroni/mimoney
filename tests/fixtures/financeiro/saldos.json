@@ -1,0 +1,41 @@
+{
+ "data_base": "2026-12-17",
+ "caixa": 2001.17,
+ "cartoes": {
+  "5011": 0.0,
+  "7059": 26.81
+ },
+ "c6": 1.39,
+ "rotulos": {
+  "5011": "VA",
+  "7059": "POD"
+ },
+ "excluidos": {
+  "0012": {
+   "motivo": "refeicao zerado (saldo 0 informado pelo titular)",
+   "valor_extrato": -241.2
+  },
+  "0014": {
+   "motivo": "cartao antigo, dormente desde jun/2026",
+   "valor_extrato": 12.88
+  }
+ },
+ "observacao": "Snapshot 17/12 + atualizacoes do titular 18/12: VA 5011 zerado; POD 7059 (26,81) não usável no interior (nao_usaveis); CDB de 2.000 resgatado em 18/12 e somado ao caixa (caixa=2.001,17); galinhas 110 (restante) pagas em 18/12 no extrato → disponível líquido 18/12 = 1.892,56 (caixa 1.891,17 + C6 1,39).",
+ "notas": {
+  "5011": "VA zerado em 14-15/12/2026 (gasto integral do cartao, confirmado pelo titular em 18/12).",
+  "base": "data_base 17/12 = saldo_final validado do snapshot compartilhado caixa-20261218.json (extrato 02-17/12, 1.17)."
+ },
+ "bloqueados": [],
+ "nao_usaveis": {
+  "7059": {
+   "valor": 26.81,
+   "motivo": "Saldo atual do Alelo POD mantido FORA do disponível por decisão do titular (18/12). Uso do POD: farmácia, clínicas/saúde e compras na internet — passa nesses."
+  }
+ },
+ "liquidez_diaria": {
+  "valor": 0.0,
+  "descricao": "CDB 100% CDI aplicado 16/12 — RESGATADO em 18/12 (liquidez diária); os 2.000 já estão no caixa",
+  "aplicado_em": "2026-12-16",
+  "resgatado_em": "2026-12-18"
+ }
+}
