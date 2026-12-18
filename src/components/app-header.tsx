@@ -21,6 +21,9 @@ export function AppHeader() {
           <a href="/" className="btn-ghost tap-target whitespace-nowrap">
             Dashboard
           </a>
+          <a href="/salario" className="btn-ghost tap-target whitespace-nowrap">
+            Salário
+          </a>
           <form action={signOutAction}>
             <button type="submit" className="btn-ghost tap-target whitespace-nowrap">
               Sair
