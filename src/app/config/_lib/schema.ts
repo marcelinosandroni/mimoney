@@ -1,0 +1,176 @@
+import type { McpScope } from "@/lib/mcp/scopes";
+
+/**
+ * Pure parsing/validation for the `/config` forms (kept framework-free so the
+ * page, the Server Actions and the tests share one definition).
+ */
+
+export const CONFIG_PATH = "/config";
+export const ACCOUNT_NAME_MAX = 60;
+export const TOKEN_NAME_MAX = 60;
+
+/** Scopes the UI can create. `admin` is reserved for rotation/audit via CLI. */
+export const TOKEN_SCOPE_OPTIONS: readonly { value: McpScope; label: string }[] = [
+  { value: "read", label: "read — leitura (tools read)" },
+  { value: "write", label: "write — leitura + escrita" },
+];
+
+export const SCOPE_LABELS: Record<McpScope, string> = {
+  read: "read",
+  write: "write",
+  admin: "admin",
+};
+
+export const ACCOUNT_KIND_LABELS: Record<string, string> = {
+  cash: "Caixa",
+  bank: "Banco",
+  liquidity: "Liquidez",
+  card: "Cartão",
+};
+
+export interface AccountUpdateData {
+  id: string;
+  name: string;
+  usable: boolean;
+  outsideBalance: boolean;
+}
+
+export type ParseResult<T> =
+  | { success: true; data: T }
+  | { success: false; message: string; fieldErrors?: Record<string, string> };
+
+function readString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function readCheckbox(formData: FormData, key: string): boolean {
+  const value = formData.get(key);
+  return value === "on" || value === "true" || value === "1";
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseAccountUpdateForm(
+  formData: FormData,
+): ParseResult<AccountUpdateData> {
+  const id = readString(formData, "id").trim();
+  if (!UUID_RE.test(id)) {
+    return { success: false, message: "Conta inválida." };
+  }
+
+  const name = readString(formData, "name").trim().replace(/\s+/g, " ");
+  if (name.length === 0 || name.length > ACCOUNT_NAME_MAX) {
+    return {
+      success: false,
+      message: `Informe um nome de 1 a ${ACCOUNT_NAME_MAX} caracteres.`,
+      fieldErrors: { name: `Use de 1 a ${ACCOUNT_NAME_MAX} caracteres.` },
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      id,
+      name,
+      usable: readCheckbox(formData, "usable"),
+      outsideBalance: readCheckbox(formData, "outside_balance"),
+    },
+  };
+}
+
+export interface CategoryToggleData {
+  id: string;
+  isActive: boolean;
+}
+
+export function parseCategoryToggleForm(
+  formData: FormData,
+): ParseResult<CategoryToggleData> {
+  const id = readString(formData, "id").trim();
+  if (!UUID_RE.test(id)) {
+    return { success: false, message: "Categoria inválida." };
+  }
+  const raw = readString(formData, "isActive").trim();
+  if (raw !== "true" && raw !== "false") {
+    return { success: false, message: "Categoria inválida." };
+  }
+  return { success: true, data: { id, isActive: raw === "true" } };
+}
+
+export interface TokenCreateData {
+  name: string;
+  scope: "read" | "write";
+}
+
+export function parseTokenCreateForm(formData: FormData): ParseResult<TokenCreateData> {
+  const name = readString(formData, "name").trim().replace(/\s+/g, " ");
+  const rawScope = readString(formData, "scope").trim();
+  const fieldErrors: Record<string, string> = {};
+
+  if (name.length === 0 || name.length > TOKEN_NAME_MAX) {
+    fieldErrors.name = `Use de 1 a ${TOKEN_NAME_MAX} caracteres.`;
+  }
+  if (rawScope !== "read" && rawScope !== "write") {
+    fieldErrors.scope = "Escolha um escopo válido.";
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { success: false, message: "Revise os campos do token.", fieldErrors };
+  }
+
+  return { success: true, data: { name, scope: rawScope as "read" | "write" } };
+}
+
+export interface TokenCreatedView {
+  token: string;
+  name: string;
+  scope: McpScope;
+}
+
+export interface TokenActionState {
+  ok: boolean;
+  message?: string;
+  fieldErrors?: Record<string, string>;
+  created?: TokenCreatedView;
+}
+
+export const INITIAL_TOKEN_ACTION_STATE: TokenActionState = { ok: false };
+
+/** Flash messages for the redirect-based actions (`?ok=` / `?erro=`). */
+export const FLASH_OK: Record<string, string> = {
+  "conta-atualizada": "Conta atualizada.",
+  "categoria-atualizada": "Categoria atualizada.",
+  "token-revogado": "Token revogado. A próxima chamada com ele recebe 401.",
+};
+
+export const FLASH_ERROR: Record<string, string> = {
+  "conta-invalida": "Confira o nome da conta (1 a 60 caracteres).",
+  "conta-duplicada": "Já existe uma conta com esse nome.",
+  "conta-nao-encontrada": "Conta não encontrada.",
+  "conta-erro": "Não foi possível salvar a conta. Tente novamente.",
+  "categoria-invalida": "Categoria inválida.",
+  "categoria-nao-encontrada": "Categoria não encontrada.",
+  "categoria-erro": "Não foi possível atualizar a categoria. Tente novamente.",
+  "token-invalido": "Identificador de token inválido.",
+  "token-nao-encontrado": "Token não encontrado.",
+  "token-erro": "Não foi possível revogar o token. Tente novamente.",
+};
+
+export interface ConfigFlash {
+  tone: "ok" | "error";
+  message: string;
+}
+
+export function resolveConfigFlash(
+  ok: string | undefined,
+  erro: string | undefined,
+): ConfigFlash | null {
+  if (ok && Object.hasOwn(FLASH_OK, ok)) {
+    return { tone: "ok", message: FLASH_OK[ok] as string };
+  }
+  if (erro && Object.hasOwn(FLASH_ERROR, erro)) {
+    return { tone: "error", message: FLASH_ERROR[erro] as string };
+  }
+  return null;
+}

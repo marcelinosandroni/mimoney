@@ -1,0 +1,116 @@
+import "server-only";
+
+import {
+  createSupabaseTokenStore,
+  listTokens,
+  type McpTokenRow,
+} from "@/lib/mcp/token-service";
+import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+
+export interface ConfigAccount {
+  id: string;
+  name: string;
+  kind: string;
+  institution: string | null;
+  cardMask: string | null;
+  usable: boolean;
+  outsideBalance: boolean;
+  isActive: boolean;
+  note: string | null;
+}
+
+export interface ConfigCategory {
+  id: string;
+  name: string;
+  direction: "in" | "out";
+  isActive: boolean;
+}
+
+export interface ConfigData {
+  accounts: ConfigAccount[];
+  accountsError: boolean;
+  categories: ConfigCategory[];
+  categoriesError: boolean;
+  tokens: McpTokenRow[];
+  tokensError: boolean;
+}
+
+interface RawAccountRow {
+  id: string;
+  name: string;
+  kind: string;
+  institution: string | null;
+  card_mask: string | null;
+  usable: boolean;
+  outside_balance: boolean;
+  is_active: boolean;
+  note: string | null;
+}
+
+interface RawCategoryRow {
+  id: string;
+  name: string;
+  direction: string;
+  is_active: boolean;
+}
+
+const ACCOUNT_COLUMNS =
+  "id, name, kind, institution, card_mask, usable, outside_balance, is_active, note";
+const CATEGORY_COLUMNS = "id, name, direction, is_active";
+
+function mapAccount(row: RawAccountRow): ConfigAccount {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    kind: String(row.kind),
+    institution: row.institution ? String(row.institution) : null,
+    cardMask: row.card_mask ? String(row.card_mask) : null,
+    usable: row.usable === true,
+    outsideBalance: row.outside_balance === true,
+    isActive: row.is_active === true,
+    note: row.note ? String(row.note) : null,
+  };
+}
+
+function mapCategory(row: RawCategoryRow): ConfigCategory {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    direction: row.direction === "in" ? "in" : "out",
+    isActive: row.is_active === true,
+  };
+}
+
+/**
+ * Loads accounts, categories and MCP token metadata for `/config` under RLS
+ * (authenticated client + owner id). Token rows never include `token_hash`.
+ */
+export async function loadConfigData(ownerId: string): Promise<ConfigData> {
+  const supabase = await createSupabaseServerClient();
+
+  const [accountsResult, categoriesResult, tokensResult] = await Promise.all([
+    supabase.from("accounts").select(ACCOUNT_COLUMNS).order("name", { ascending: true }),
+    supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .order("direction", { ascending: true })
+      .order("name", { ascending: true }),
+    listTokens(createSupabaseTokenStore(supabase, ownerId)),
+  ]);
+
+  const accounts = accountsResult.error
+    ? []
+    : ((accountsResult.data ?? []) as RawAccountRow[]).map(mapAccount);
+  const categories = categoriesResult.error
+    ? []
+    : ((categoriesResult.data ?? []) as RawCategoryRow[]).map(mapCategory);
+
+  return {
+    accounts,
+    accountsError: Boolean(accountsResult.error),
+    categories,
+    categoriesError: Boolean(categoriesResult.error),
+    tokens: tokensResult.ok ? tokensResult.rows : [],
+    tokensError: !tokensResult.ok,
+  };
+}
