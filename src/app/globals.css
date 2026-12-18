@@ -1,0 +1,378 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════
+   THE THEME IS AN ASSET, NOT A LINE IN THIS FILE.
+
+   Every token — surface, text, border, accent, font, size, radius,
+   space — lives in `./theme.css`, which is a verbatim copy of
+   `themes/matrix/tokens.css` at the root of this package. The
+   copy has to live here because Turbopack refuses an `@import`
+   that leaves the project root, so the canonical file is copied in
+   at scaffold time and `tests/theme.test.mjs` asserts the two are
+   byte-identical.
+
+   Everything below this line is the app layer: base styles,
+   primitives and utilities, which are free to be app-specific.
+   ═══════════════════════════════════════════════════════════════ */
+
+@import "./theme.css";
+/* ═══════════════════════════════════════════════════════════════
+   BASE
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer base {
+  * {
+    border-color: var(--color-border-subtle);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-surface-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* Tier 0: structural micro-dot grid */
+    background-image: radial-gradient(#ffffff08 1px, #0000 1px);
+    background-size: 24px 24px;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(186, 243, 54, 0.25);
+    color: var(--color-text-primary);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface-base);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-surface-container-high);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-border-prominent);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPONENTS (shadcn-adjacent — edit here, never in a component)
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
+  /* Buttons */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-DEFAULT);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
+    padding: 0.625rem 1.25rem;
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 100ms ease;
+  }
+  .btn-primary:hover {
+    background-color: #c8f75a;
+    box-shadow: 0 0 16px rgba(186, 243, 54, 0.3);
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-DEFAULT);
+    border: 1px solid var(--color-border-subtle);
+    background-color: #0000;
+    color: var(--color-text-primary);
+    font-weight: 500;
+    padding: 0.625rem 1.25rem;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease;
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-text-secondary);
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+    padding: 0.375rem 0.5rem;
+    transition: color 150ms ease;
+  }
+  .btn-ghost:hover {
+    color: var(--color-primary);
+  }
+
+  /* Cards */
+  .card {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-raised);
+    padding: 1.25rem;
+    transition:
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .card:hover {
+    border-color: var(--color-border-prominent);
+  }
+
+  .card-metric {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-raised);
+    padding: 1.25rem;
+    transition: box-shadow 250ms ease;
+  }
+  .card-metric::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 3rem;
+    height: 3rem;
+    background: radial-gradient(circle at top right, var(--kpi-accent-glow), #0000 70%);
+    opacity: 0;
+    transition: opacity 250ms ease;
+  }
+  .card-metric:hover::after {
+    opacity: 1;
+  }
+
+  /* Chips / taxonomy badges */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    transition:
+      border-color 150ms ease,
+      color 150ms ease;
+  }
+  .chip:hover {
+    border-color: var(--color-border-prominent);
+  }
+  .chip-active {
+    background-color: rgba(186, 243, 54, 0.08);
+    border-color: rgba(186, 243, 54, 0.4);
+    color: var(--color-primary);
+  }
+
+  /* Fields */
+  .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+  .field {
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-surface-base);
+    color: var(--color-text-primary);
+    padding: 0.625rem 0.75rem;
+    font-size: 15px;
+    transition: border-color 150ms ease;
+  }
+  .field::placeholder {
+    color: var(--color-text-muted);
+  }
+  .field:hover {
+    border-color: var(--color-border-prominent);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-primary);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  /* Mono label / section eyebrow */
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* Pulsing status dot */
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: var(--color-secondary);
+    box-shadow: 0 0 0 0 var(--mint-accent-glow);
+    animation: status-pulse 2s infinite;
+  }
+
+  /* Max-width container */
+  .container-grid {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1320px;
+    padding-inline: var(--spacing-gutter);
+  }
+  @media (min-width: 1024px) {
+    .container-grid {
+      padding-inline: var(--spacing-gutter-desktop);
+    }
+  }
+
+  /*
+   * The 44px floor, as one class instead of one memory.
+   *
+   * WCAG 2.5.8 sets the floor at 24px and Apple/Material settle on 44. A
+   * control that misses it is clickable with a mouse and a coin-flip with a
+   * thumb — and the failure is invisible in review, which is why it lives
+   * here rather than in each call site. Applied on purpose; the coarse-pointer
+   * backstop below catches what this misses.
+   */
+  .tap-target {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  /*
+   * Fades the right edge of a horizontal scroller.
+   *
+   * The header nav holds labels and cannot always fit beside the brand and the
+   * controls on a phone. Rather than wrap — which would push the controls onto
+   * a second row and double the header height — it scrolls, and this mask is
+   * what signals it. Without it the last label is simply cut off and reads as a
+   * bug rather than as an invitation to scroll.
+   */
+  .nav-scroller {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 12px calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 12px calc(100% - 24px),
+      transparent 100%
+    );
+  }
+  @media (min-width: 768px) {
+    .nav-scroller {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+}
+
+/*
+ * Coarse-pointer safety net.
+ *
+ * The classes above are applied deliberately, but a control added later should
+ * not silently ship a 24px target. This catches what the classes miss,
+ * restricted to coarse pointers so a mouse-driven desktop layout is untouched:
+ * `pointer: coarse` keys off how the device reports input, so a touchscreen
+ * laptop gets real targets and a mouse never does.
+ */
+@media (pointer: coarse) {
+  :where(button, [role="button"], summary, input:not([type="hidden"])) {
+    min-block-size: 44px;
+  }
+
+  /* `min-block-size` is ignored on an inline box, so this only reaches links
+     that establish a block formatting context — the standalone controls worth
+     enforcing. Links inside running text stay exempt, as WCAG 2.5.8 does. */
+  :where(a[href]:not(.tap-target-inline)) {
+    min-block-size: 44px;
+  }
+}
+
+@layer utilities {
+  @keyframes status-pulse {
+    0% {
+      box-shadow: 0 0 0 0 var(--mint-accent-glow);
+    }
+    70% {
+      box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+    }
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   A11Y — respect the user's preferences
+   ═══════════════════════════════════════════════════════════════ */
+
+/* biome-ignore-start lint/complexity/noImportantStyles: !important is the only way to honour prefers-reduced-motion over an inline transition */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* biome-ignore-end lint/complexity/noImportantStyles: end of the prefers-reduced-motion block */
