@@ -13,10 +13,21 @@
  *   - audits every computed colour: no blue-dominant rgb (b > r+40 && b > g+40),
  *     no off-palette neutral grey outside the Matrix ramp
  *   - checks text contrast (WCAG AA) and, on mobile, that tap targets are >= 44px
+ *   - audits the PNG pixels too (UA-painted glyphs never show up in
+ *     getComputedStyle): flags white (min >= 240), blue-dominant (b > g+4) and
+ *     neutral grey (spread <= 8, max > 16, b >= g-1) pixels — the three ways a
+ *     colour can sit outside the Matrix ramp
  * Writes docs/evidence/visual-qa/report.json and exits 1 on any hard violation.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { inflateSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 
@@ -24,8 +35,10 @@ const ROOT = resolve(new URL("..", import.meta.url).pathname);
 const baseUrl = process.argv[2] ?? "http://localhost:3100";
 const printsDir = resolve(process.argv[3] ?? "/home/ec2-user/.hermes/shared/prints");
 const evidenceDir = resolve(ROOT, "docs/evidence/visual-qa");
+const repoShotsDir = resolve(ROOT, "docs/screenshots/visual-qa");
 mkdirSync(printsDir, { recursive: true });
 mkdirSync(evidenceDir, { recursive: true });
+mkdirSync(repoShotsDir, { recursive: true });
 
 const ROUTES = [
   { name: "dashboard", path: "/" },
@@ -103,6 +116,96 @@ async function magicLinkHash() {
   return hash;
 }
 
+/**
+ * Minimal 8-bit RGB/RGBA non-interlaced PNG decoder (Playwright's output) +
+ * off-ramp pixel audit. Antialiased blends of ramp colours keep blue as the
+ * lowest channel (green-dominant: g >= r, b; error red: r > g > b), so a
+ * neutral grey is only possible when b is not the minimum — that is the exact
+ * predicate used here.
+ */
+function decodePng(buffer) {
+  let pos = 8;
+  let width = 0;
+  let height = 0;
+  let bpp = 4;
+  const idat = [];
+  while (pos < buffer.length) {
+    const len = buffer.readUInt32BE(pos);
+    const type = buffer.toString("ascii", pos + 4, pos + 8);
+    const data = buffer.subarray(pos + 8, pos + 8 + len);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      const bitDepth = data[8];
+      const colorType = data[9];
+      const interlace = data[12];
+      if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6) || interlace !== 0) {
+        throw new Error(
+          `unsupported PNG: depth=${bitDepth} type=${colorType} interlace=${interlace}`,
+        );
+      }
+      bpp = colorType === 6 ? 4 : 3;
+    } else if (type === "IDAT") {
+      idat.push(data);
+    } else if (type === "IEND") {
+      break;
+    }
+    pos += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const out = Buffer.alloc(height * stride);
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < height; y++) {
+    const ft = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    const cur = out.subarray(y * stride, (y + 1) * stride);
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? cur[x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      let v = line[x];
+      if (ft === 1) v = (v + a) & 255;
+      else if (ft === 2) v = (v + b) & 255;
+      else if (ft === 3) v = (v + ((a + b) >> 1)) & 255;
+      else if (ft === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        v = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      } else if (ft !== 0) {
+        throw new Error(`unsupported PNG filter ${ft}`);
+      }
+      cur[x] = v;
+    }
+    prev = cur;
+  }
+  return { width, height, bpp, data: out };
+}
+
+function pixelAudit(file) {
+  const { width, height, bpp, data } = decodePng(readFileSync(file));
+  let white = 0;
+  let blue = 0;
+  let neutral = 0;
+  for (let i = 0; i < data.length; i += bpp) {
+    const r = data[i];
+    const g = data[i + 1];
+    const b = data[i + 2];
+    if (Math.min(r, g, b) >= 240) white++;
+    else if (b > g + 4) blue++;
+    else if (
+      Math.max(r, g, b) - Math.min(r, g, b) <= 8 &&
+      Math.max(r, g, b) > 16 &&
+      b >= g - 1
+    ) {
+      neutral++;
+    }
+  }
+  return { width, height, pixels: width * height, white, blue, neutral };
+}
+
 const browser = await chromium.launch();
 const report = {
   baseUrl,
@@ -149,8 +252,12 @@ for (const vp of VIEWPORTS) {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.waitForTimeout(300);
 
-    const shot = join(printsDir, `mimoney-${route.name}-${vp.width}.png`);
+    const base = `mimoney-${route.name}-${vp.width}.png`;
+    const shot = join(printsDir, base);
     await page.screenshot({ path: shot, fullPage: true });
+    const repoShot = join(repoShotsDir, base);
+    copyFileSync(shot, repoShot);
+    const pixels = pixelAudit(shot);
 
     const audit = await page.evaluate(
       ({ tokenRgbArr }) => {
@@ -360,17 +467,24 @@ for (const vp of VIEWPORTS) {
       name: route.name,
       viewport: vp.width,
       screenshot: shot,
+      screenshotRepo: relative(ROOT, repoShot),
       overflow,
       ...audit,
+      pixelAudit: pixels,
       consoleErrors: [...consoleErrors],
       badResponses: [...badResponses],
     };
     report.routes.push(entry);
     const hard =
-      (overflow ? 1 : 0) + audit.blueViolations.length + entry.consoleErrors.length;
+      (overflow ? 1 : 0) +
+      audit.blueViolations.length +
+      entry.consoleErrors.length +
+      pixels.white +
+      pixels.blue +
+      pixels.neutral;
     report.totalFindings += hard;
     console.log(
-      `${route.path} @${vp.width}: overflow=${overflow} blue=${audit.blueViolations.length} neutral=${audit.neutralAdvisories.length} contrast=${audit.contrastCount} smallTargets=${audit.smallTargetsCount} console=${entry.consoleErrors.length}`,
+      `${route.path} @${vp.width}: overflow=${overflow} blue=${audit.blueViolations.length} neutral=${audit.neutralAdvisories.length} contrast=${audit.contrastCount} smallTargets=${audit.smallTargetsCount} px(white=${pixels.white},blue=${pixels.blue},neutral=${pixels.neutral}) console=${entry.consoleErrors.length}`,
     );
   }
   await context.close();

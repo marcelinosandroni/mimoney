@@ -1,12 +1,13 @@
 {
   "baseUrl": "http://localhost:3100",
-  "generatedAt": "2026-12-18T13:50:54.850Z",
+  "generatedAt": "2026-12-18T14:43:13.734Z",
   "routes": [
     {
       "route": "/",
       "name": "dashboard",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-dashboard-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-dashboard-390.png",
       "overflow": false,
       "title": "MiMoney",
       "scrollWidth": 390,
@@ -21,6 +22,14 @@
       "smallTargetsCount": 0,
       "smallText": ["SPAN.matrix-notice__label 11px"],
       "elements": 354,
+      "pixelAudit": {
+        "width": 390,
+        "height": 3558,
+        "pixels": 1387620,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -29,6 +38,7 @@
       "name": "lancamentos",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-lancamentos-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-lancamentos-390.png",
       "overflow": false,
       "title": "Lançamentos | MiMoney",
       "scrollWidth": 390,
@@ -43,6 +53,14 @@
       "smallTargetsCount": 0,
       "smallText": ["P.kicker 11px", "SPAN.matrix-notice__label 11px"],
       "elements": 1654,
+      "pixelAudit": {
+        "width": 390,
+        "height": 10317,
+        "pixels": 4023630,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -51,6 +69,7 @@
       "name": "previsao",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-previsao-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-previsao-390.png",
       "overflow": false,
       "title": "Previsão | MiMoney",
       "scrollWidth": 390,
@@ -72,6 +91,14 @@
         "SPAN.matrix-notice__label 11px"
       ],
       "elements": 287,
+      "pixelAudit": {
+        "width": 390,
+        "height": 3669,
+        "pixels": 1430910,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -80,6 +107,7 @@
       "name": "salario",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-salario-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-salario-390.png",
       "overflow": false,
       "title": "Salário | MiMoney",
       "scrollWidth": 390,
@@ -92,8 +120,26 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 134,
+      "smallText": [
+        "TH.pr-3 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.text-right 11px"
+      ],
+      "elements": 178,
+      "pixelAudit": {
+        "width": 390,
+        "height": 2164,
+        "pixels": 843960,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -102,6 +148,7 @@
       "name": "contas",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-contas-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-contas-390.png",
       "overflow": false,
       "title": "Contas | MiMoney",
       "scrollWidth": 390,
@@ -331,6 +378,14 @@
         "SPAN.matrix-notice__label 11px"
       ],
       "elements": 1868,
+      "pixelAudit": {
+        "width": 390,
+        "height": 12593,
+        "pixels": 4911270,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -339,6 +394,7 @@
       "name": "importar",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-importar-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-importar-390.png",
       "overflow": false,
       "title": "Importar | MiMoney",
       "scrollWidth": 390,
@@ -351,8 +407,16 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["P.kicker 11px", "SPAN.matrix-notice__label 11px"],
-      "elements": 281,
+      "smallText": ["P.kicker 11px"],
+      "elements": 276,
+      "pixelAudit": {
+        "width": 390,
+        "height": 2138,
+        "pixels": 833820,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -361,6 +425,7 @@
       "name": "config",
       "viewport": 390,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-config-390.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-config-390.png",
       "overflow": false,
       "title": "Config | MiMoney",
       "scrollWidth": 390,
@@ -380,10 +445,17 @@
         "TH.pr-3 11px",
         "TH.pr-3 11px",
         "TH.pr-3 11px",
-        "TH. 11px",
-        "SPAN.matrix-notice__label 11px"
+        "TH. 11px"
       ],
-      "elements": 916,
+      "elements": 931,
+      "pixelAudit": {
+        "width": 390,
+        "height": 11731,
+        "pixels": 4575090,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -392,6 +464,7 @@
       "name": "dashboard",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-dashboard-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-dashboard-1440.png",
       "overflow": false,
       "title": "MiMoney",
       "scrollWidth": 1440,
@@ -404,8 +477,16 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 349,
+      "smallText": ["SPAN.matrix-notice__label 11px"],
+      "elements": 354,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 2094,
+        "pixels": 3015360,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -414,6 +495,7 @@
       "name": "lancamentos",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-lancamentos-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-lancamentos-1440.png",
       "overflow": false,
       "title": "Lançamentos | MiMoney",
       "scrollWidth": 1440,
@@ -438,6 +520,14 @@
         "SPAN.matrix-notice__label 11px"
       ],
       "elements": 1654,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 3852,
+        "pixels": 5546880,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -446,6 +536,7 @@
       "name": "previsao",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-previsao-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-previsao-1440.png",
       "overflow": false,
       "title": "Previsão | MiMoney",
       "scrollWidth": 1440,
@@ -463,10 +554,17 @@
         "TH.pr-3 11px",
         "TH.pr-3 text-right 11px",
         "TH.pr-3 text-right 11px",
-        "TH.text-right 11px",
-        "SPAN.matrix-notice__label 11px"
+        "TH.text-right 11px"
       ],
-      "elements": 287,
+      "elements": 282,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 2195,
+        "pixels": 3160800,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -475,6 +573,7 @@
       "name": "salario",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-salario-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-salario-1440.png",
       "overflow": false,
       "title": "Salário | MiMoney",
       "scrollWidth": 1440,
@@ -487,8 +586,26 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 129,
+      "smallText": [
+        "TH.pr-3 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.text-right 11px"
+      ],
+      "elements": 178,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 1254,
+        "pixels": 1805760,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -497,6 +614,7 @@
       "name": "contas",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-contas-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-contas-1440.png",
       "overflow": false,
       "title": "Contas | MiMoney",
       "scrollWidth": 1440,
@@ -726,6 +844,14 @@
         "SPAN.matrix-notice__label 11px"
       ],
       "elements": 1868,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 6836,
+        "pixels": 9843840,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -734,6 +860,7 @@
       "name": "importar",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-importar-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-importar-1440.png",
       "overflow": false,
       "title": "Importar | MiMoney",
       "scrollWidth": 1440,
@@ -754,10 +881,17 @@
         "TH.pr-3 text-right 11px",
         "TH.pr-3 text-right 11px",
         "TH.pr-3 text-right 11px",
-        "TH.text-right 11px",
-        "SPAN.matrix-notice__label 11px"
+        "TH.text-right 11px"
       ],
-      "elements": 281,
+      "elements": 276,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 1473,
+        "pixels": 2121120,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     },
@@ -766,6 +900,7 @@
       "name": "config",
       "viewport": 1440,
       "screenshot": "/home/ec2-user/.hermes/shared/prints/mimoney-config-1440.png",
+      "screenshotRepo": "docs/screenshots/visual-qa/mimoney-config-1440.png",
       "overflow": false,
       "title": "Config | MiMoney",
       "scrollWidth": 1440,
@@ -785,9 +920,18 @@
         "TH.pr-3 11px",
         "TH.pr-3 11px",
         "TH.pr-3 11px",
-        "TH. 11px"
+        "TH. 11px",
+        "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 911,
+      "elements": 936,
+      "pixelAudit": {
+        "width": 1440,
+        "height": 5910,
+        "pixels": 8510400,
+        "white": 0,
+        "blue": 0,
+        "neutral": 0
+      },
       "consoleErrors": [],
       "badResponses": []
     }

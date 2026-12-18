@@ -314,6 +314,21 @@
   .field[aria-invalid="true"] {
     border-color: var(--color-error);
   }
+  /* Chromium paints the date/month picker glyph in UA white — off the Matrix
+     ramp even with `color-scheme: dark` (208 white + 464 neutral pixels in the
+     390/1440 sweep). Swap the glyph for the same calendar drawn in
+     --color-text-secondary; the native click target and keyboard behaviour
+     stay intact. `--color-text-secondary` = #2fbf60. */
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="month"]::-webkit-calendar-picker-indicator {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232fbf60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 14px 14px;
+    opacity: 1;
+    filter: none;
+    cursor: pointer;
+  }
 
   /* Mono label / section eyebrow */
   .label-mono {
