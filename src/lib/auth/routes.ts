@@ -4,12 +4,13 @@
  */
 
 export const LOGIN_PATH = "/login";
-export const HOME_PATH = "/app";
+export const HOME_PATH = "/";
 
 /**
- * Routes that require a session. `/` stays public (landing / future dashboard
- * is gated by its own task); everything in the authenticated area is listed
- * here so a new internal route cannot forget the gate.
+ * Routes that require a session in `proxy.ts`. `/` is gated by the page itself
+ * (landing for visitors, dashboard + RLS read for the owner); everything in
+ * the authenticated area is listed here so a new internal route cannot forget
+ * the gate.
  */
 const PROTECTED_PREFIXES = [
   "/app",

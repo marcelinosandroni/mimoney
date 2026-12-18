@@ -45,7 +45,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-1">
-          <a href="/app" className="btn-secondary tap-target whitespace-nowrap">
+          <a href="/login" className="btn-secondary tap-target whitespace-nowrap">
             Abrir app
           </a>
         </div>
