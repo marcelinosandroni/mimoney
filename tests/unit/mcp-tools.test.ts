@@ -379,20 +379,28 @@ async function callTool(
 // ------------------------------------------------------------------ registry
 
 describe("MCP registry — TASK-3.3 read tools", () => {
-  it("exposes exactly the 5 plan tools, all scope read", () => {
-    expect(registeredToolNames()).toEqual([
+  it("exposes the 5 read plan tools (scope read) and registers phase-4 write tools", () => {
+    const READ_TOOLS = [
       "get_balance",
       "list_transactions",
       "get_realized",
       "get_forecast",
       "list_bills",
-    ]);
-    for (const name of registeredToolNames()) {
-      expect(findTool(name)?.scope).toBe("read");
+    ];
+    const names = registeredToolNames();
+    for (const name of READ_TOOLS) expect(names).toContain(name);
+    // Scope `read` only sees the 5 read tools; write tools never leak into it.
+    expect(listToolsForScope("read").map((tool) => tool.name)).toEqual(READ_TOOLS);
+    for (const tool of listToolsForScope("read")) {
+      expect(tool.scope).toBe("read");
     }
-    expect(listToolsForScope("read")).toHaveLength(5);
-    // write implies read
-    expect(listToolsForScope("write")).toHaveLength(5);
+    // write implies read: write tokens see the read tools + write tools.
+    const writeNames = listToolsForScope("write").map((tool) => tool.name);
+    for (const name of READ_TOOLS) expect(writeNames).toContain(name);
+    for (const name of names.filter((toolName) => !READ_TOOLS.includes(toolName))) {
+      expect(findTool(name)?.scope).toBe("write");
+      expect(writeNames).toContain(name);
+    }
   });
 
   it("publishes JSON Schemas (type object, no $schema) and pt-BR descriptions", () => {
