@@ -14,6 +14,7 @@ import {
   buildWriteTransactionTools,
   type TransactionWriteSource,
 } from "./write-transactions";
+import { buildWriteTransferTools, type TransferWriteSource } from "./write-transfers";
 
 let realSource: ReadSource | null = null;
 
@@ -54,6 +55,23 @@ const lazyWriteSource: TransactionWriteSource = {
     (await getWriteSource()).deleteTransaction(ownerId, id),
   deleteTransfer: async (ownerId, transferId) =>
     (await getWriteSource()).deleteTransfer(ownerId, transferId),
+};
+
+let realTransferWriteSource: TransferWriteSource | null = null;
+
+async function getTransferWriteSource(): Promise<TransferWriteSource> {
+  if (!realTransferWriteSource) {
+    const mod = await import("./write-transfers-source");
+    realTransferWriteSource = mod.createSupabaseTransferWriteSource();
+  }
+  return realTransferWriteSource;
+}
+
+const lazyTransferWriteSource: TransferWriteSource = {
+  findAccount: async (ownerId, accountId) =>
+    (await getTransferWriteSource()).findAccount(ownerId, accountId),
+  createTransfer: async (ownerId, pair) =>
+    (await getTransferWriteSource()).createTransfer(ownerId, pair),
 };
 
 let realBillWriteSource: BillWriteSource | null = null;
@@ -111,7 +129,7 @@ const lazySource: ReadSource = {
   salary: async (ownerId) => (await getSource()).salary(ownerId),
 };
 
-/** Registers the read tools + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3). */
+/** Registers the read tools + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3) + create_transfer (TASK-4.4) + import/payroll (TASK-4.5). */
 export function registerBuiltinTools(): void {
   for (const tool of buildReadTools(lazySource)) {
     registerTool(tool);
@@ -120,6 +138,9 @@ export function registerBuiltinTools(): void {
     registerTool(tool);
   }
   for (const tool of buildWriteBillTools(lazyBillWriteSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildWriteTransferTools(lazyTransferWriteSource)) {
     registerTool(tool);
   }
   for (const tool of buildWriteImportTools(lazyImportWriteSource)) {
