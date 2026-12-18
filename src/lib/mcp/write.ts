@@ -4,7 +4,7 @@
  * `buildWriteTool` wraps a domain body with the full write contract:
  *   1. scope: requires `write` (or `admin`) — a `read` token gets a 403-style
  *      error before validation or execution;
- *   2. envelope: `idempotency_key` mandatory (non-empty string, <=200 chars)
+ *   2. envelope: `idempotency_key` mandatory (string 8..128 chars after trim)
  *      and `dry_run` optional boolean (strict zod schema, unknown keys fail);
  *   3. dry_run: body runs with `{dryRun:true}` and returns a preview; the
  *      idempotency store is NEVER touched (0 rows persisted);
@@ -28,8 +28,10 @@ import {
   hashPayload,
   IDEMPOTENCY_CONFLICT_ERROR_CODE,
   IDEMPOTENCY_KEY_MAX,
+  IDEMPOTENCY_KEY_MIN,
   type IdempotencyRecord,
   type IdempotencyStore,
+  INVALID_ENVELOPE_ERROR_CODE,
 } from "./idempotency";
 import {
   findTool,
@@ -140,10 +142,10 @@ const ENVELOPE_SHAPE = {
   idempotency_key: z
     .string()
     .trim()
-    .min(1)
+    .min(IDEMPOTENCY_KEY_MIN)
     .max(IDEMPOTENCY_KEY_MAX)
     .describe(
-      "Chave de idempotência obrigatória (string; retry com a mesma chave não duplica).",
+      `Chave de idempotência obrigatória (string de ${IDEMPOTENCY_KEY_MIN} a ${IDEMPOTENCY_KEY_MAX} caracteres; retry com a mesma chave não duplica).`,
     ),
   dry_run: z
     .boolean()
@@ -320,11 +322,54 @@ export type IdempotencyLookup = (
 ) => Promise<Pick<IdempotencyRecord, "requestHash" | "status"> | null>;
 
 /**
+ * Pure HTTP preflight: returns JSON-RPC `-32602` errors for `tools/call` on a
+ * write tool whose envelope is missing/invalid (`idempotency_key` not a string
+ * of 8..128 chars, or a non-boolean `dry_run`), so `handler.ts` answers HTTP
+ * 400 before the transport runs. Read tokens are skipped (scope 403 is
+ * answered earlier); read tools are unaffected. Returns null when valid.
+ */
+export function findWriteEnvelopeErrors(
+  parsedBody: unknown,
+  token: { ownerId: string; scope: McpScope },
+): Record<string, unknown> | Record<string, unknown>[] | null {
+  const errors: Record<string, unknown>[] = [];
+
+  for (const message of parseMessages(parsedBody)) {
+    if (message.method !== "tools/call") continue;
+    const params = message.params;
+    if (typeof params !== "object" || params === null) continue;
+    const { name, arguments: rawArgs } = params as {
+      name?: unknown;
+      arguments?: unknown;
+    };
+    if (typeof name !== "string") continue;
+    const tool = findTool(name);
+    if (!tool?.write || tool.scope !== "write") continue;
+    if (!scopeAllows(token.scope, "write")) continue;
+
+    const envelope = extractWriteEnvelope(rawArgs ?? {});
+    if (envelope.ok) continue;
+    errors.push({
+      jsonrpc: "2.0",
+      id: message.id ?? null,
+      error: {
+        code: INVALID_ENVELOPE_ERROR_CODE,
+        message: `Parâmetros inválidos para ${tool.name}: ${envelope.message}`,
+      },
+    });
+  }
+
+  if (errors.length === 0) return null;
+  return Array.isArray(parsedBody) ? errors : (errors[0] ?? null);
+}
+
+/**
  * Pure HTTP preflight: returns the JSON-RPC conflict error(s) for any
  * `tools/call` on a write tool whose `idempotency_key` already exists with a
  * different payload (or is still pending), so `handler.ts` can answer HTTP
  * 409. Returns null when every write call is fresh, replayed or dry_run.
- * Missing/invalid envelopes are ignored here — the wrapper answers them.
+ * Missing/invalid envelopes are ignored here — they are answered with HTTP
+ * 400 by `findWriteEnvelopeErrors`, and the wrapper re-validates too.
  */
 export async function findWriteIdempotencyConflict(
   parsedBody: unknown,
@@ -343,7 +388,7 @@ export async function findWriteIdempotencyConflict(
     };
     if (typeof name !== "string") continue;
     const tool = findTool(name);
-    if (!tool || tool.scope !== "write" || !tool.write) continue;
+    if (!tool?.write || tool.scope !== "write") continue;
     if (!scopeAllows(token.scope, "write")) continue;
 
     const envelope = extractWriteEnvelope(rawArgs ?? {});

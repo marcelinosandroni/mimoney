@@ -8,7 +8,9 @@ import {
   hashPayload,
   IDEMPOTENCY_CONFLICT_ERROR_CODE,
   IDEMPOTENCY_KEY_MAX,
+  IDEMPOTENCY_KEY_MIN,
   type IdempotencyStore,
+  INVALID_ENVELOPE_ERROR_CODE,
 } from "@/lib/mcp/idempotency";
 import {
   clearToolRegistry,
@@ -21,6 +23,7 @@ import { SCOPE_FORBIDDEN_ERROR_CODE } from "@/lib/mcp/scopes";
 import { createMcpServer } from "@/lib/mcp/server";
 import {
   buildWriteTool,
+  findWriteEnvelopeErrors,
   findWriteIdempotencyConflict,
   forbiddenResult,
 } from "@/lib/mcp/write";
@@ -107,12 +110,23 @@ function makeTool(store: IdempotencyStore, body?: ChargeMock) {
 }
 
 describe("write envelope + canonical hash", () => {
-  it("requires a non-empty string idempotency_key and boolean dry_run", () => {
-    expect(extractWriteEnvelope({}).ok).toBe(false);
+  it("requires an idempotency_key of 8..128 chars and boolean dry_run", () => {
+    expect(IDEMPOTENCY_KEY_MIN).toBe(8);
+    expect(IDEMPOTENCY_KEY_MAX).toBe(128);
+    const missing = extractWriteEnvelope({});
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.message).toContain("8 a 128");
     expect(extractWriteEnvelope({ idempotency_key: "" }).ok).toBe(false);
     expect(extractWriteEnvelope({ idempotency_key: "   " }).ok).toBe(false);
     expect(extractWriteEnvelope({ idempotency_key: 42 }).ok).toBe(false);
-    expect(extractWriteEnvelope({ idempotency_key: "k", dry_run: "yes" }).ok).toBe(false);
+    // min/max boundaries: 7 fails, 8 passes, 128 passes, 129 fails.
+    expect(extractWriteEnvelope({ idempotency_key: "x".repeat(7) }).ok).toBe(false);
+    expect(extractWriteEnvelope({ idempotency_key: "x".repeat(8) }).ok).toBe(true);
+    expect(extractWriteEnvelope({ idempotency_key: "x".repeat(128) }).ok).toBe(true);
+    expect(extractWriteEnvelope({ idempotency_key: "x".repeat(129) }).ok).toBe(false);
+    expect(
+      extractWriteEnvelope({ idempotency_key: "idem-key-ok", dry_run: "yes" }).ok,
+    ).toBe(false);
     expect(
       extractWriteEnvelope({
         idempotency_key: "x".repeat(IDEMPOTENCY_KEY_MAX + 1),
@@ -120,13 +134,13 @@ describe("write envelope + canonical hash", () => {
     ).toBe(false);
 
     const parsed = extractWriteEnvelope({
-      idempotency_key: "  chave-1  ",
+      idempotency_key: "  chave-0001  ",
       dry_run: true,
       amount_cents: 100,
     });
     expect(parsed).toEqual({
       ok: true,
-      key: "chave-1",
+      key: "chave-0001",
       dryRun: true,
       args: { amount_cents: 100 },
     });
@@ -134,13 +148,13 @@ describe("write envelope + canonical hash", () => {
 
   it("hashes parsed domain args deterministically, ignoring key order and envelope", () => {
     const a = extractWriteEnvelope({
-      idempotency_key: "k1",
+      idempotency_key: "idem-key-0001",
       amount_cents: 100,
       description: "cafe",
       nested: { b: 2, a: 1 },
     });
     const b = extractWriteEnvelope({
-      idempotency_key: "k2",
+      idempotency_key: "idem-key-0002",
       dry_run: false,
       nested: { a: 1, b: 2 },
       description: "cafe",
@@ -177,6 +191,13 @@ describe("buildWriteTool — validation and scope", () => {
       WRITE_CONTEXT,
     );
     expect(blank?.isError).toBe(true);
+
+    const tooShort = await handler?.(
+      { idempotency_key: "short", amount_cents: 100, description: "cafe" },
+      WRITE_CONTEXT,
+    );
+    expect(tooShort?.isError).toBe(true);
+    expect(textOf(tooShort as CallToolResult)).toContain("8 e 128");
     expect(body).not.toHaveBeenCalled();
     expect(store.rows()).toHaveLength(0);
   });
@@ -188,14 +209,19 @@ describe("buildWriteTool — validation and scope", () => {
     const handler = findTool("probe_charge")?.handler;
 
     const invalid = await handler?.(
-      { idempotency_key: "k1", amount_cents: 10.5, description: "cafe" },
+      { idempotency_key: "idem-key-0001", amount_cents: 10.5, description: "cafe" },
       WRITE_CONTEXT,
     );
     expect(invalid?.isError).toBe(true);
     expect(textOf(invalid as CallToolResult)).toContain("amount_cents");
 
     const unknown = await handler?.(
-      { idempotency_key: "k1", amount_cents: 100, description: "cafe", extra: true },
+      {
+        idempotency_key: "idem-key-0001",
+        amount_cents: 100,
+        description: "cafe",
+        extra: true,
+      },
       WRITE_CONTEXT,
     );
     expect(unknown?.isError).toBe(true);
@@ -211,7 +237,7 @@ describe("buildWriteTool — validation and scope", () => {
     expect(listToolsForScope("write").some((t) => t.name === "probe_charge")).toBe(true);
 
     const direct = await findTool("probe_charge")?.handler(
-      { idempotency_key: "k1", amount_cents: 100, description: "cafe" },
+      { idempotency_key: "idem-key-0001", amount_cents: 100, description: "cafe" },
       READ_CONTEXT,
     );
     expect(direct?.isError).toBe(true);
@@ -224,7 +250,11 @@ describe("buildWriteTool — validation and scope", () => {
       method: "tools/call",
       params: {
         name: "probe_charge",
-        arguments: { idempotency_key: "k1", amount_cents: 100, description: "cafe" },
+        arguments: {
+          idempotency_key: "idem-key-0001",
+          amount_cents: 100,
+          description: "cafe",
+        },
       },
     };
     const handlerEntry = (
@@ -253,7 +283,7 @@ describe("buildWriteTool — idempotency", () => {
     registerTool(tool);
     const handler = findTool("probe_charge")?.handler;
     const args = {
-      idempotency_key: "k-retry",
+      idempotency_key: "idem-key-retry",
       amount_cents: 1500,
       description: "mercado",
     };
@@ -262,7 +292,7 @@ describe("buildWriteTool — idempotency", () => {
     const second = await handler?.(args, WRITE_CONTEXT);
     // Same payload with different key order still replays (canonical hash).
     const third = await handler?.(
-      { description: "mercado", idempotency_key: "k-retry", amount_cents: 1500 },
+      { description: "mercado", idempotency_key: "idem-key-retry", amount_cents: 1500 },
       WRITE_CONTEXT,
     );
 
@@ -282,11 +312,19 @@ describe("buildWriteTool — idempotency", () => {
     const handler = findTool("probe_charge")?.handler;
 
     await handler?.(
-      { idempotency_key: "k-conflict", amount_cents: 1500, description: "mercado" },
+      {
+        idempotency_key: "idem-key-conflict",
+        amount_cents: 1500,
+        description: "mercado",
+      },
       WRITE_CONTEXT,
     );
     const conflict = await handler?.(
-      { idempotency_key: "k-conflict", amount_cents: 1600, description: "mercado" },
+      {
+        idempotency_key: "idem-key-conflict",
+        amount_cents: 1600,
+        description: "mercado",
+      },
       WRITE_CONTEXT,
     );
     expect(conflict?.isError).toBe(true);
@@ -313,7 +351,7 @@ describe("buildWriteTool — idempotency", () => {
     registerTool(tool);
     const handler = findTool("probe_charge")?.handler;
     const args = {
-      idempotency_key: "k-fail",
+      idempotency_key: "idem-key-fail",
       amount_cents: 1500,
       description: "mercado",
     };
@@ -338,7 +376,11 @@ describe("buildWriteTool — idempotency", () => {
     const { tool } = makeTool(store, body);
     registerTool(tool);
     const handler = findTool("probe_charge")?.handler;
-    const args = { idempotency_key: "k-throw", amount_cents: 100, description: "x" };
+    const args = {
+      idempotency_key: "idem-key-throw",
+      amount_cents: 100,
+      description: "x",
+    };
 
     const failed = await handler?.(args, WRITE_CONTEXT);
     expect(failed?.isError).toBe(true);
@@ -354,7 +396,7 @@ describe("buildWriteTool — idempotency", () => {
     const store = createMemoryIdempotencyStore();
     const { tool, body } = makeTool(store);
     const args = {
-      idempotency_key: "k-pending",
+      idempotency_key: "idem-key-pending",
       amount_cents: 1500,
       description: "mercado",
     };
@@ -363,7 +405,7 @@ describe("buildWriteTool — idempotency", () => {
       ownerId: OWNER,
       tokenId: TOKEN,
       tool: "probe_charge",
-      idempotencyKey: "k-pending",
+      idempotencyKey: "idem-key-pending",
       requestHash: hash,
     });
     registerTool(tool);
@@ -387,7 +429,7 @@ describe("buildWriteTool — dry_run", () => {
 
     const preview = await handler?.(
       {
-        idempotency_key: "k-dry",
+        idempotency_key: "idem-key-dry",
         dry_run: true,
         amount_cents: 1500,
         description: "mercado",
@@ -405,13 +447,13 @@ describe("buildWriteTool — dry_run", () => {
     // Dry run with an existing key does not replay or conflict either: it is
     // always a fresh preview and still persists nothing.
     await handler?.(
-      { idempotency_key: "k-real", amount_cents: 1500, description: "mercado" },
+      { idempotency_key: "idem-key-real", amount_cents: 1500, description: "mercado" },
       WRITE_CONTEXT,
     );
     expect(store.rows()).toHaveLength(1);
     const dryDifferent = await handler?.(
       {
-        idempotency_key: "k-real",
+        idempotency_key: "idem-key-real",
         dry_run: true,
         amount_cents: 9999,
         description: "outro",
@@ -425,6 +467,73 @@ describe("buildWriteTool — dry_run", () => {
     expect(store.rows()[0]?.requestHash).toBe(
       hashPayload({ amount_cents: 1500, description: "mercado" }),
     );
+  });
+});
+
+describe("write preflight — envelope validation (HTTP 400)", () => {
+  it("flags missing/short/non-boolean envelopes for write tools only", () => {
+    const store = createMemoryIdempotencyStore();
+    const { tool } = makeTool(store);
+    registerTool(tool);
+    const call = (name: string, args: Record<string, unknown>, id = 1) => ({
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params: { name, arguments: args },
+    });
+    const token = { ownerId: OWNER, scope: "write" as const };
+
+    const missing = findWriteEnvelopeErrors(
+      call("probe_charge", { amount_cents: 1 }),
+      token,
+    );
+    expect(missing).toMatchObject({
+      jsonrpc: "2.0",
+      id: 1,
+      error: { code: INVALID_ENVELOPE_ERROR_CODE },
+    });
+
+    const short = findWriteEnvelopeErrors(
+      call("probe_charge", { idempotency_key: "1234567", amount_cents: 1 }),
+      token,
+    );
+    expect(short).toMatchObject({ error: { code: -32602 } });
+
+    expect(
+      findWriteEnvelopeErrors(
+        call("probe_charge", {
+          idempotency_key: "idem-key-0001",
+          dry_run: "yes",
+          amount_cents: 1,
+        }),
+        token,
+      ),
+    ).toMatchObject({ error: { code: -32602 } });
+
+    // Valid envelope, read tool and read token are not flagged here.
+    expect(
+      findWriteEnvelopeErrors(
+        call("probe_charge", { idempotency_key: "idem-key-0001", amount_cents: 1 }),
+        token,
+      ),
+    ).toBeNull();
+    expect(findWriteEnvelopeErrors(call("get_balance", {}), token)).toBeNull();
+    expect(
+      findWriteEnvelopeErrors(call("probe_charge", { amount_cents: 1 }), {
+        ownerId: OWNER,
+        scope: "read",
+      }),
+    ).toBeNull();
+
+    const batch = findWriteEnvelopeErrors(
+      [
+        call("probe_charge", { amount_cents: 1 }, 7),
+        call("probe_charge", { idempotency_key: "idem-key-0001", amount_cents: 1 }, 8),
+      ],
+      token,
+    );
+    expect(Array.isArray(batch)).toBe(true);
+    expect((batch as Array<{ id: number }>).map((item) => item.id)).toEqual([7]);
   });
 });
 
@@ -446,7 +555,7 @@ describe("write preflight — HTTP 409 conflict detection", () => {
       ownerId: OWNER,
       tokenId: TOKEN,
       tool: "probe_charge",
-      idempotencyKey: "k1",
+      idempotencyKey: "idem-key-0001",
       requestHash: hash,
     });
     await store.complete("mem-1", ok({ created: true }));
@@ -456,7 +565,7 @@ describe("write preflight — HTTP 409 conflict detection", () => {
 
     const conflict = await findWriteIdempotencyConflict(
       body("probe_charge", {
-        idempotency_key: "k1",
+        idempotency_key: "idem-key-0001",
         amount_cents: 1600,
         description: "mercado",
       }),
@@ -474,7 +583,7 @@ describe("write preflight — HTTP 409 conflict detection", () => {
 
     expect(
       await findWriteIdempotencyConflict(
-        body("probe_charge", { idempotency_key: "k1", ...original }),
+        body("probe_charge", { idempotency_key: "idem-key-0001", ...original }),
         { ownerId: OWNER, scope: "write" },
         lookup,
       ),
@@ -484,7 +593,7 @@ describe("write preflight — HTTP 409 conflict detection", () => {
     expect(
       await findWriteIdempotencyConflict(
         body("probe_charge", {
-          idempotency_key: "k1",
+          idempotency_key: "idem-key-0001",
           dry_run: true,
           amount_cents: 1600,
           description: "mercado",
@@ -510,7 +619,7 @@ describe("write preflight — HTTP 409 conflict detection", () => {
     expect(
       await findWriteIdempotencyConflict(
         body("probe_charge", {
-          idempotency_key: "k1",
+          idempotency_key: "idem-key-0001",
           amount_cents: 1600,
           description: "mercado",
         }),
@@ -528,19 +637,19 @@ describe("write preflight — HTTP 409 conflict detection", () => {
       ownerId: OWNER,
       tokenId: TOKEN,
       tool: "probe_charge",
-      idempotencyKey: "k1",
+      idempotencyKey: "idem-key-0001",
       requestHash: hashPayload({ amount_cents: 1500, description: "mercado" }),
     });
     const conflict = await findWriteIdempotencyConflict(
       [
         body(
           "probe_charge",
-          { idempotency_key: "k1", amount_cents: 1, description: "x" },
+          { idempotency_key: "idem-key-0001", amount_cents: 1, description: "x" },
           7,
         ),
         body(
           "probe_charge",
-          { idempotency_key: "k2", amount_cents: 1, description: "x" },
+          { idempotency_key: "idem-key-0002", amount_cents: 1, description: "x" },
           8,
         ),
       ],
@@ -566,7 +675,7 @@ vi.mock("@/lib/mcp/idempotency-sink", () => ({
   getSupabaseIdempotencyStore: () => storeHolder.store,
 }));
 
-describe("handleMcpRequest — write scope 403 and HTTP 409", () => {
+describe("handleMcpRequest — write scope 403, envelope 400 and HTTP 409", () => {
   const ENV_KEYS = ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const;
   const saved: Record<string, string | undefined> = {};
 
@@ -621,7 +730,7 @@ describe("handleMcpRequest — write scope 403 and HTTP 409", () => {
 
     const response = await handle(
       rpcRequest("probe_charge", {
-        idempotency_key: "k1",
+        idempotency_key: "idem-key-0001",
         amount_cents: 100,
         description: "cafe",
       }),
@@ -629,6 +738,41 @@ describe("handleMcpRequest — write scope 403 and HTTP 409", () => {
     expect(response.status).toBe(403);
     const payload = (await response.json()) as { error?: { code?: number } };
     expect(payload.error?.code).toBe(SCOPE_FORBIDDEN_ERROR_CODE);
+    expect(body).not.toHaveBeenCalled();
+    expect(store.rows()).toHaveLength(0);
+  });
+
+  it("write token without idempotency_key -> HTTP 400 / JSON-RPC -32602, nothing executed", async () => {
+    const store = createMemoryIdempotencyStore();
+    const { tool, body } = makeTool(store);
+    registerTool(tool);
+    authenticateBearer.mockResolvedValue({
+      ok: true,
+      token: { tokenId: TOKEN, ownerId: OWNER, scope: "write", tokenName: "t" },
+    });
+
+    const missing = await handle(
+      rpcRequest("probe_charge", { amount_cents: 100, description: "cafe" }),
+    );
+    expect(missing.status).toBe(400);
+    const missingPayload = (await missing.json()) as {
+      error?: { code?: number; message?: string };
+    };
+    expect(missingPayload.error?.code).toBe(INVALID_ENVELOPE_ERROR_CODE);
+    expect(missingPayload.error?.code).toBe(-32602);
+    expect(missingPayload.error?.message).toContain("idempotency_key obrigatório");
+
+    const tooShort = await handle(
+      rpcRequest("probe_charge", {
+        idempotency_key: "short",
+        amount_cents: 100,
+        description: "cafe",
+      }),
+    );
+    expect(tooShort.status).toBe(400);
+    const shortPayload = (await tooShort.json()) as { error?: { code?: number } };
+    expect(shortPayload.error?.code).toBe(-32602);
+
     expect(body).not.toHaveBeenCalled();
     expect(store.rows()).toHaveLength(0);
   });
@@ -641,7 +785,7 @@ describe("handleMcpRequest — write scope 403 and HTTP 409", () => {
       ownerId: OWNER,
       tokenId: TOKEN,
       tool: "probe_charge",
-      idempotencyKey: "k1",
+      idempotencyKey: "idem-key-0001",
       requestHash: hashPayload({ amount_cents: 1500, description: "mercado" }),
     });
     await store.complete("mem-1", ok({ created: true }));
@@ -652,7 +796,7 @@ describe("handleMcpRequest — write scope 403 and HTTP 409", () => {
 
     const response = await handle(
       rpcRequest("probe_charge", {
-        idempotency_key: "k1",
+        idempotency_key: "idem-key-0001",
         amount_cents: 1600,
         description: "mercado",
       }),

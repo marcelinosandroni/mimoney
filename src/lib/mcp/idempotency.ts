@@ -6,8 +6,8 @@
  * `idempotency-sink.ts` provides the Supabase-backed store.
  *
  * Rules:
- *   - `idempotency_key` is mandatory on write tools (non-empty string, max
- *     200 chars, trimmed); scoped per (owner, tool).
+ *   - `idempotency_key` is mandatory on write tools (string 8..128 chars after
+ *     trim); scoped per (owner, tool).
  *   - `request_hash = sha256(canonicalJson(args))` where `args` are the parsed
  *     domain args WITHOUT the envelope keys (`idempotency_key`, `dry_run`).
  *     Canonical JSON sorts object keys recursively, so key order never changes
@@ -21,8 +21,13 @@
 import { createHash } from "node:crypto";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
-export const IDEMPOTENCY_KEY_MAX = 200;
+export const IDEMPOTENCY_KEY_MIN = 8;
+export const IDEMPOTENCY_KEY_MAX = 128;
+export const ENVELOPE_REQUIRED_MESSAGE = `idempotency_key obrigatório (string de ${IDEMPOTENCY_KEY_MIN} a ${IDEMPOTENCY_KEY_MAX} caracteres)`;
 export const ENVELOPE_KEYS = ["idempotency_key", "dry_run"] as const;
+
+/** JSON-RPC error code used when a write envelope is missing/invalid (HTTP 400). */
+export const INVALID_ENVELOPE_ERROR_CODE = -32602;
 
 /** JSON-RPC error code used when a write key is reused with a different payload. */
 export const IDEMPOTENCY_CONFLICT_ERROR_CODE = -32009;
@@ -83,20 +88,20 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  */
 export function extractWriteEnvelope(input: unknown): ParsedWriteEnvelope {
   if (!isPlainObject(input)) {
-    return { ok: false, message: "idempotency_key obrigatório (string)" };
+    return { ok: false, message: ENVELOPE_REQUIRED_MESSAGE };
   }
   const rawKey = input.idempotency_key;
   if (typeof rawKey !== "string") {
-    return { ok: false, message: "idempotency_key obrigatório (string)" };
+    return { ok: false, message: ENVELOPE_REQUIRED_MESSAGE };
   }
   const key = rawKey.trim();
   if (key.length === 0) {
-    return { ok: false, message: "idempotency_key obrigatório (string não vazia)" };
+    return { ok: false, message: ENVELOPE_REQUIRED_MESSAGE };
   }
-  if (key.length > IDEMPOTENCY_KEY_MAX) {
+  if (key.length < IDEMPOTENCY_KEY_MIN || key.length > IDEMPOTENCY_KEY_MAX) {
     return {
       ok: false,
-      message: `idempotency_key excede ${IDEMPOTENCY_KEY_MAX} caracteres`,
+      message: `idempotency_key deve ter entre ${IDEMPOTENCY_KEY_MIN} e ${IDEMPOTENCY_KEY_MAX} caracteres (recebido ${key.length})`,
     };
   }
   const rawDryRun = input.dry_run;

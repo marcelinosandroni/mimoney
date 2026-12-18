@@ -2,7 +2,7 @@
 --
 -- Plan §6.2 contract:
 --   * Every write tool call carries an `idempotency_key` (required string,
---     max 200 chars). The key is scoped per (owner, tool).
+--     8..128 chars after trim). The key is scoped per (owner, tool).
 --   * First call CLAIMS the key (row `status = 'pending'`), executes the
 --     domain write, then stores the exact CallToolResult (`status = 'done'`,
 --     `result` jsonb). A retry with the same key + same payload replays the
@@ -25,7 +25,10 @@ create table public.mcp_idempotency (
   token_id uuid references public.mcp_tokens (id) on delete set null,
   tool text not null check (length(btrim(tool)) > 0),
   idempotency_key text not null
-    check (length(btrim(idempotency_key)) > 0 and length(idempotency_key) <= 200),
+    check (
+      length(idempotency_key) between 8 and 128
+      and btrim(idempotency_key) = idempotency_key
+    ),
   request_hash text not null check (request_hash ~ '^[0-9a-f]{64}$'),
   status text not null default 'pending' check (status in ('pending', 'done')),
   result jsonb,

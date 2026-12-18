@@ -5,7 +5,11 @@ import { authenticateBearer } from "./auth";
 import { findTool } from "./registry";
 import { type McpScope, SCOPE_FORBIDDEN_ERROR_CODE, scopeAllows } from "./scopes";
 import { createMcpServer } from "./server";
-import { findWriteIdempotencyConflict, type IdempotencyLookup } from "./write";
+import {
+  findWriteEnvelopeErrors,
+  findWriteIdempotencyConflict,
+  type IdempotencyLookup,
+} from "./write";
 
 /**
  * MCP Streamable HTTP dispatcher (stateless) for `/api/mcp`.
@@ -139,6 +143,14 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
   const violation = scopeViolation(parsedBody, auth.token.scope);
   if (violation) {
     return jsonResponse(violation, 403);
+  }
+
+  // TASK-4.1: a write call without a valid envelope (idempotency_key string
+  // 8..128, boolean dry_run) answers HTTP 400 / JSON-RPC -32602 before the
+  // transport executes it.
+  const envelopeErrors = findWriteEnvelopeErrors(parsedBody, auth.token);
+  if (envelopeErrors) {
+    return jsonResponse(envelopeErrors, 400);
   }
 
   // TASK-4.1: a write call reusing an idempotency_key with a different payload
