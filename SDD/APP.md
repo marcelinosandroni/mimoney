@@ -33,7 +33,7 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
 - **Validation:** Zod (shared input/output schemas)
 - **Tests:** Vitest (unit/integration) + Playwright (E2E)
 - **Extra backend:** plain Node.js for the MCP stdio entrypoint (`pnpm mcp`)
-- **Deploy:** Vercel (`mimoney.vercel.app`), Supabase `sa-east-1`
+- **Deploy:** Vercel (`mimoney-orcin.vercel.app`), Supabase `sa-east-1` (mimoney.vercel.app é de terceiro; domínio próprio pendente de decisão do dono)
 
 ---
 

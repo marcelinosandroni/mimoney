@@ -13,7 +13,10 @@
       "!**/blob-report",
       "!**/.vite",
       "!**/coverage",
-      "!**/next-env.d.ts"
+      "!**/next-env.d.ts",
+      "!**/.vercel",
+      "!**/supabase/.temp",
+      "!**/supabase/config.jsonc"
     ]
   },
   "formatter": {
