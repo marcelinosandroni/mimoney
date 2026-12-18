@@ -74,7 +74,12 @@ function sanitizeValue(value: unknown, depth: number): unknown {
     for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
       if (raw === undefined) continue;
       const lower = key.toLowerCase();
-      if (lower === "csv_base64") {
+      if (
+        lower === "csv_base64" ||
+        lower === "csv" ||
+        lower === "csv_text" ||
+        lower === "csv_content"
+      ) {
         out[key] = OMITTED;
         continue;
       }

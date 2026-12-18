@@ -9,6 +9,7 @@
 import { registerTool } from "../registry";
 import { buildReadTools, type ReadSource } from "./read";
 import { type BillWriteSource, buildWriteBillTools } from "./write-bills";
+import { buildWriteImportTools, type ImportWriteSource } from "./write-import";
 import {
   buildWriteTransactionTools,
   type TransactionWriteSource,
@@ -87,6 +88,22 @@ const lazyBillWriteSource: BillWriteSource = {
     (await getBillWriteSource()).linkRefund(ownerId, refundId, purchaseId),
 };
 
+let realImportWriteSource: ImportWriteSource | null = null;
+
+async function getImportWriteSource(): Promise<ImportWriteSource> {
+  if (!realImportWriteSource) {
+    const mod = await import("./write-import-source");
+    realImportWriteSource = mod.createSupabaseImportWriteSource();
+  }
+  return realImportWriteSource;
+}
+
+const lazyImportWriteSource: ImportWriteSource = {
+  preview: async (ownerId, input) =>
+    (await getImportWriteSource()).preview(ownerId, input),
+  run: async (ownerId, input) => (await getImportWriteSource()).run(ownerId, input),
+};
+
 const lazySource: ReadSource = {
   accounts: async (ownerId) => (await getSource()).accounts(ownerId),
   transactions: async (ownerId) => (await getSource()).transactions(ownerId),
@@ -103,6 +120,9 @@ export function registerBuiltinTools(): void {
     registerTool(tool);
   }
   for (const tool of buildWriteBillTools(lazyBillWriteSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildWriteImportTools(lazyImportWriteSource)) {
     registerTool(tool);
   }
 }
