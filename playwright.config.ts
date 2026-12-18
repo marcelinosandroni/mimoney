@@ -25,19 +25,21 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-  // `lancamentos.spec.ts` (CRUD) e `estorno-transferencia.spec.ts` (pareamento
-  // de estorno + transferência) mudam o ledger e conferem os KPIs de `/`.
-  // Rodam DEPOIS de todos os specs read-only, em cadeia (um por vez), para não
-  // disputar os golden numbers em paralelo entre browsers.
+  // `lancamentos.spec.ts` (CRUD), `estorno-transferencia.spec.ts` (pareamento
+  // de estorno + transferência) e `importar.spec.ts` (reabre a bill das
+  // galinhas para a conciliação §3.14 e grava lotes) mudam estado compartilhado
+  // e conferem os golden numbers/contagens. Rodam DEPOIS de todos os specs
+  // read-only, em cadeia (um por vez), para não disputar os golden numbers em
+  // paralelo entre browsers.
   projects: [
     {
       name: "chromium",
-      testIgnore: /(lancamentos|estorno-transferencia)\.spec\.ts/,
+      testIgnore: /(lancamentos|estorno-transferencia|importar)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "firefox",
-      testIgnore: /(lancamentos|estorno-transferencia)\.spec\.ts/,
+      testIgnore: /(lancamentos|estorno-transferencia|importar)\.spec\.ts/,
       use: { ...devices["Desktop Firefox"] },
     },
     {
@@ -63,6 +65,12 @@ export default defineConfig({
       testMatch: /estorno-transferencia\.spec\.ts/,
       dependencies: ["lancamentos-crud-firefox"],
       use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "importar-chromium",
+      testMatch: /importar\.spec\.ts/,
+      dependencies: ["estorno-transferencia-firefox"],
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {
