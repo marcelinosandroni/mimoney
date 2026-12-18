@@ -184,7 +184,7 @@ pnpm mcp:token list
 pnpm mcp:token revoke hermes-dev
 ```
 
-Local stdio: `MODEL` clients spawn `pnpm mcp` with `MIMONEY_MCP_TOKEN=mm_…`
+Local stdio: MCP clients spawn `pnpm mcp` with `MIMONEY_MCP_TOKEN=mm_…`
 in the environment. Smoke test: `MIMONEY_MCP_TOKEN=mm_… pnpm mcp:smoke`.
 
 ### Tools (14 = 5 read + 9 write)
@@ -210,7 +210,6 @@ in the environment. Smoke test: `MIMONEY_MCP_TOKEN=mm_… pnpm mcp:smoke`.
 | `create_transfer` | `from_account_id`, `to_account_id` (distinct, active), `amount_cents` (>0 int), `occurred_on`, `description?`, `kind?` (`cdb_apply`\|`cdb_redeem`\|`internal`, inferred from the accounts) | Atomic 2-leg pair (`out` + `in`, same amount/date/`transfer_id`) via the `create_transfer` RPC — never a single leg. Neutral in `get_realized`; `get_balance` only redistributes. Returns `{ transfer, legs: [out, in] }`. |
 | `upsert_bill` | `id?` (omit to create), `kind` (`pagar`\|`receber`), `description`, `amount_min_cents`, `amount_max_cents`, `precision` (`exact`\|`estimate`\|`range`), `due_on?`, `status`, `recurrence` (`monthly`\|`none`), `source?`, `note?`, `priority` (1..3) | Creates or updates a bill; `exact` requires min == max. Preserves `paid_transaction_id` on update. |
 | `mark_bill_paid` | `bill_id`, `paid_on`, `account_id?` (default: the single active cash account), `amount_cents?` (required for estimate/range), `category_id?` | Marks an open bill paid/received, creates **one** transaction with deterministic `external_hash` `bill:<id>:<YYYY-MM>` and links `paid_transaction_id`. Refuses already-paid bills. `recurrence: monthly` spawns the next month's bill. |
-| `link_refund` | see above | — |
 | `import_extrato` | `kind` (`caixa`\|`alelo`), `csv_base64` **or** `csv` (plain text), `filename?` | Parse → dedupe by `external_hash` → insert only new rows → `import_batches` → §3.14 reconciliation. Returns a compact report (`lines`, `imported`, `duplicates`, `errors`, `reconciled`) — never the CSV. `dry_run` = preview, 0 writes. |
 | `compute_payroll` | `gross_cents`, `vale_cents?`, `dependents?` (0..20), `health_cents?`, `dental_cents?`, `other_deductions_cents?`, `irrf_mode?` (`dependent` default \| `simplified` \| `auto`) | Pure INSS/IRRF 2026 calculation — persists nothing. Holerite 31/12 → `netCents: 242293`. `dry_run` is irrelevant. |
 
