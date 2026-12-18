@@ -155,6 +155,52 @@ describe("MCP audit — buildAuditRow", () => {
     expect(String(row.params.note)).toHaveLength(MAX_STRING_LENGTH);
     expect(row.error).not.toContain("mm_BBBB");
     expect(row.error).not.toContain("qqqq");
+    expect(row.dry_run).toBe(false);
+  });
+
+  it("persists the dry_run flag from the dispatcher entry", () => {
+    const row = buildAuditRow({
+      ownerId: "33333333-3333-3333-3333-333333333331",
+      tokenId: null,
+      tool: "create_transaction",
+      params: { idempotency_key: "k1", dry_run: true, amount_cents: 100 },
+      result: { preview: true },
+      ok: true,
+      error: null,
+      dryRun: true,
+      durationMs: 3,
+    });
+    expect(row.dry_run).toBe(true);
+    expect(row.ok).toBe(true);
+    expect(row.result_summary.preview).toBe(true);
+  });
+
+  it("sanitizes idempotency_key into its dedicated column (scrub + 128 cap)", () => {
+    const row = buildAuditRow({
+      ownerId: "33333333-3333-3333-3333-333333333331",
+      tokenId: null,
+      tool: "create_transaction",
+      params: { idempotency_key: "k-1" },
+      ok: true,
+      error: null,
+      idempotencyKey: `retry-1 mm_ABCDEFGHIJKLMNOPQRSTBearer xyz ${"z".repeat(200)}`,
+      durationMs: 1,
+    });
+    expect(row.idempotency_key).toContain("retry-1");
+    expect(row.idempotency_key).not.toContain("mm_ABCDEFGHIJKLMNOP");
+    expect(row.idempotency_key).not.toContain("Bearer xyz");
+    expect(row.idempotency_key?.length).toBeLessThanOrEqual(128);
+    // Dedicated column holds the key even though params_summary redacts `*key*`.
+    expect(
+      buildAuditRow({
+        ownerId: row.owner_id,
+        tokenId: null,
+        tool: "x",
+        params: {},
+        ok: true,
+        durationMs: 0,
+      }).idempotency_key,
+    ).toBeNull();
   });
 
   it("nulls an invalid token id, clamps duration and nulls empty errors", () => {

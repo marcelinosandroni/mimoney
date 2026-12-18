@@ -28,12 +28,24 @@ export interface ToolContext {
   tokenName?: string | null;
 }
 
+export interface WriteToolMeta {
+  /**
+   * Parses raw write input (envelope included) and returns the domain args
+   * WITHOUT `idempotency_key` / `dry_run`, normalized by the tool's schema.
+   * Used by the HTTP idempotency preflight so its payload hash matches the
+   * wrapper's hash exactly.
+   */
+  parseArgs(input: unknown): { ok: true; args: Record<string, unknown> } | { ok: false };
+}
+
 export interface ToolDefinition {
   name: string;
   title?: string;
   description: string;
   scope: ToolScope;
   inputSchema: ToolInputSchema;
+  /** Present on write tools built by `buildWriteTool` (TASK-4.1). */
+  write?: WriteToolMeta;
   handler: (input: unknown, context: ToolContext) => Promise<CallToolResult>;
 }
 
@@ -52,6 +64,16 @@ function audited(tool: ToolDefinition): ToolDefinition {
     ...tool,
     handler: async (input, context) => {
       const startedAt = Date.now();
+      const dryRun =
+        typeof input === "object" &&
+        input !== null &&
+        (input as Record<string, unknown>).dry_run === true;
+      const rawIdempotencyKey =
+        typeof input === "object" && input !== null
+          ? (input as Record<string, unknown>).idempotency_key
+          : undefined;
+      const idempotencyKey =
+        typeof rawIdempotencyKey === "string" ? rawIdempotencyKey : null;
       const record = async (
         ok: boolean,
         error: string | null,
@@ -76,6 +98,8 @@ function audited(tool: ToolDefinition): ToolDefinition {
             result,
             ok,
             error,
+            dryRun,
+            idempotencyKey,
             durationMs: Date.now() - startedAt,
           });
         } catch (auditError) {

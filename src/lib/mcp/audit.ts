@@ -21,6 +21,7 @@ export const MAX_ARRAY_ITEMS = 20;
 export const MAX_DEPTH = 6;
 export const MAX_RESULT_LENGTH = 1500;
 export const MAX_RESULT_FIELD_LENGTH = 200;
+export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 
 export const REDACTED = "[REDACTED]";
 export const OMITTED = "[OMITTED]";
@@ -116,6 +117,18 @@ export function sanitizeErrorText(error: string | null | undefined): string | nu
 }
 
 /**
+ * Sanitizes the `idempotency_key` for its dedicated `audit_log` column:
+ * trims, scrubs bearer/mm_ tokens and truncates to 128 chars. Returns null
+ * for absent/blank/non-string keys (e.g. read calls). Not a secret by itself.
+ */
+export function sanitizeIdempotencyKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  return scrubText(trimmed, MAX_IDEMPOTENCY_KEY_LENGTH);
+}
+
+/**
  * Returns a small JSON-safe summary of a tool result (`result_summary` column).
  *
  * Reuses the params sanitizer (secrets redacted, `csv_base64` dropped, long
@@ -161,6 +174,10 @@ export interface AuditEntryInput {
   result?: unknown;
   ok: boolean;
   error?: string | null;
+  /** True when the call carried `dry_run: true` (plan §6.2). */
+  dryRun?: boolean;
+  /** Raw `idempotency_key` from a write call; sanitized by the builder. */
+  idempotencyKey?: string | null;
   durationMs: number;
 }
 
@@ -174,6 +191,8 @@ export interface AuditRow {
   result_summary: Record<string, unknown>;
   ok: boolean;
   error: string | null;
+  dry_run: boolean;
+  idempotency_key: string | null;
   duration_ms: number;
 }
 
@@ -195,6 +214,8 @@ export function buildAuditRow(entry: AuditEntryInput): AuditRow {
     result_summary: summarizeResult(entry.result),
     ok: entry.ok,
     error: sanitizeErrorText(entry.error),
+    dry_run: entry.dryRun === true,
+    idempotency_key: sanitizeIdempotencyKey(entry.idempotencyKey),
     duration_ms: Math.max(0, duration),
   };
 }

@@ -5,6 +5,7 @@ import { authenticateBearer } from "./auth";
 import { findTool } from "./registry";
 import { type McpScope, SCOPE_FORBIDDEN_ERROR_CODE, scopeAllows } from "./scopes";
 import { createMcpServer } from "./server";
+import { findWriteIdempotencyConflict, type IdempotencyLookup } from "./write";
 
 /**
  * MCP Streamable HTTP dispatcher (stateless) for `/api/mcp`.
@@ -138,6 +139,25 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
   const violation = scopeViolation(parsedBody, auth.token.scope);
   if (violation) {
     return jsonResponse(violation, 403);
+  }
+
+  // TASK-4.1: a write call reusing an idempotency_key with a different payload
+  // (or while still pending) answers HTTP 409 before the transport executes it.
+  try {
+    const lookup: IdempotencyLookup = async (ownerId, toolName, key) => {
+      const { getSupabaseIdempotencyStore } = await import("./idempotency-sink");
+      return getSupabaseIdempotencyStore().find(ownerId, toolName, key);
+    };
+    const conflict = await findWriteIdempotencyConflict(parsedBody, auth.token, lookup);
+    if (conflict) {
+      return jsonResponse(conflict, 409);
+    }
+  } catch (error) {
+    // Never block a call on the preflight; the tool wrapper re-checks
+    // idempotency and reports any store failure as a tool error.
+    console.error(
+      `mcp write preflight failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({
