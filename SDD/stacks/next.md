@@ -278,7 +278,7 @@ page is a last resort.
 3. **Zero validation on the client only.** Client-side Zod is UX. Server-side Zod is
    security.
 4. **Env:** `NEXT_PUBLIC_*` ships in the browser bundle. Never put a secret there.
-   Validate env with Zod at boot in `shared/server/env.ts`.
+   Validate env with Zod at boot in `src/lib/server/env.schema.ts` + `env.ts`.
 5. **Remote images:** only `images.remotePatterns` in `next.config.ts`.
    `images.domains` is deprecated.
 6. **server-only:** add `import "server-only"` at the top of every module holding a

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope, Playfair_Display } from "next/font/google";
-// Validated at boot: a bad DATABASE_URL or a short AUTH_SECRET fails the build
-// instead of the first request. See SDD/stacks/next.md §7.
-import { env } from "@/shared/server/env";
+// Validated at boot: a missing Supabase URL/key or allowlist email fails the
+// build instead of the first request. See SDD/stacks/next.md §7.
+import { env } from "@/lib/server/env";
 import { MatrixTerminal } from "@/shared/ui/terminal/matrix-terminal";
 import "./globals.css";
 import "@/shared/ui/terminal/matrix-terminal.css";
