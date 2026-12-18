@@ -25,18 +25,19 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-  // `lancamentos.spec.ts` mutates the ledger (create/edit/delete) and asserts
-  // the dashboard KPIs react, so it runs AFTER every read-only spec on both
-  // browsers instead of racing them in parallel.
+  // `lancamentos.spec.ts` (CRUD) e `estorno-transferencia.spec.ts` (pareamento
+  // de estorno + transferência) mudam o ledger e conferem os KPIs de `/`.
+  // Rodam DEPOIS de todos os specs read-only, em cadeia (um por vez), para não
+  // disputar os golden numbers em paralelo entre browsers.
   projects: [
     {
       name: "chromium",
-      testIgnore: /lancamentos\.spec\.ts/,
+      testIgnore: /(lancamentos|estorno-transferencia)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "firefox",
-      testIgnore: /lancamentos\.spec\.ts/,
+      testIgnore: /(lancamentos|estorno-transferencia)\.spec\.ts/,
       use: { ...devices["Desktop Firefox"] },
     },
     {
@@ -46,9 +47,21 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
     {
+      name: "estorno-transferencia-chromium",
+      testMatch: /estorno-transferencia\.spec\.ts/,
+      dependencies: ["lancamentos-crud-chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
       name: "lancamentos-crud-firefox",
       testMatch: /lancamentos\.spec\.ts/,
-      dependencies: ["firefox", "lancamentos-crud-chromium"],
+      dependencies: ["firefox", "estorno-transferencia-chromium"],
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "estorno-transferencia-firefox",
+      testMatch: /estorno-transferencia\.spec\.ts/,
+      dependencies: ["lancamentos-crud-firefox"],
       use: { ...devices["Desktop Firefox"] },
     },
   ],
