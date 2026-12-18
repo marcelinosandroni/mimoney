@@ -24,7 +24,8 @@
 >
 > - **Production:** <https://mimoney-orcin.vercel.app> (Vercel project `mimoney`,
 >   team `marcelinosandronis-projects`, deployed from `main`; last deploy
->   `dpl_9TJV3PWRABzpUSiFyk9inuMs22gM` from commit `2ac6312` tree).
+>   `dpl_9KvZAHTSYam6E52A7SF8jHHUZqeY` from commit `517627d`, 2026-12-18).
+>   Supabase remote: 11/11 migrations matched (`supabase migration list --linked`).
 > - **Health:** `GET /api/health` → `200 {"db":"ok"}`.
 > - **Backend:** Supabase `mimoney` (`sxepnbsjhcpapbjkfgao`, `sa-east-1`), 11
 >   migrations + fixtures seeded (`pnpm import:fixtures`).
@@ -120,10 +121,10 @@
 
 | Task | Result | Commit(s) |
 | --- | --- | --- |
-| TASK-7.1 | Final Matrix pass on all routes + `visual-qa` 390/1440 → `docs/visual-qa.md`, `docs/evidence/visual-qa/report.json` (0 off-token colours, 0 findings) | `a93b9d6` `f85f6c0` `1b4c361` |
-| TASK-7.2 | Production deploy on Vercel + remote migrations/seed + post-deploy smoke: `/api/health` → `200 {"db":"ok"}`, prod MCP `get_balance` → 189256 (deploy `dpl_9TJV3PWRABzpUSiFyk9inuMs22gM`, tree of `2ac6312`; earlier `dpl_BvGD5zTLJYZF8EdgMx4cwbnGnVoL`) | deploy (Vercel) |
-| TASK-7.3 | `dogfood` exploratory QA on production + fixes: 15 checks (health, auth redirects, 401/403/405, 5/14 tool listing, `get_balance` 189256, gate 485 tests) — report `docs/dogfood.md`; P1 coverage gaps fixed (`a954d09`, `d568b9c`, `e51bb8f`); zero open P0/P1 | `docs/dogfood.md` |
-| TASK-7.4 | Handoff: `README.md` (reproducible setup + MCP reference with 14 tools), `CHANGELOG.md`, closed PLAN/APP/ROADMAP, phase archive, tag `v1.0.0` — gate `lint 0 / typecheck 0 / test 0 (485 passed, 23 skipped) / build 0` | handoff commit + tag `v1.0.0` |
+| TASK-7.1 | Final Matrix pass on all routes + `visual-qa` 390/1440 → `docs/visual-qa.md`, `docs/evidence/visual-qa/report.json` (0 off-token colours, 0 findings); date/month picker glyphs on the green token (`254f4b9`) | `a93b9d6` `f85f6c0` `1b4c361` `254f4b9` |
+| TASK-7.2 | Production deploy on Vercel + remote migrations (11/11 matched) + post-deploy smoke: `/api/health` → `200 {"db":"ok"}`, 7/7 authed routes `200`, prod MCP `get_balance` → 189256 (deploy `dpl_284zw2eJAYa7g1zGbDgUB8NLVgos`, commit `254f4b9`; evidence `docs/evidence/run-task-7.2/summary.md`) | deploy (Vercel) `ba2ae9a` |
+| TASK-7.3 | `dogfood` exploratory QA on production: 24 checks (`docs/dogfood.md`, `docs/evidence/run-task-7.3/`); 4 bugs found and fixed (`517627d`): out-of-range page → error boundary (clamp to last page), category×direction mismatch accepted, transfer-leg edit form, e2e `.kicker` 11px exemption; zero open P0/P1 (one P2 UX: category select lists both directions) | `517627d` `c9d1554` |
+| TASK-7.4 | Handoff: `README.md` (reproducible setup + MCP reference with 14 tools), `CHANGELOG.md`, closed PLAN/APP/ROADMAP, phase archive, annotated tag `v1.0.0` — gate `lint 0 / typecheck 0 / test 485 passed (23 skipped, 34 files) / build 0` | handoff commit + tag `v1.0.0` |
 
 ### Phase exit criteria (v1.0.0)
 

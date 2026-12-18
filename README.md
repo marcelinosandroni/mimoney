@@ -388,6 +388,9 @@ pnpm test:e2e                                            # builds + starts the p
   Next.js, Node 22.x, git-connected to `main`.
 - **Production URL:** <https://mimoney-orcin.vercel.app>
   (`/api/health` → `200 {"db":"ok"}`; `/api/mcp` → MCP endpoint).
+- **Last production deploy:** `dpl_9KvZAHTSYam6E52A7SF8jHHUZqeY` from commit
+  `517627d` (2026-12-18); evidence in `docs/evidence/run-task-7.2/` and
+  `docs/evidence/run-task-7.3/`.
 - Env vars in Vercel (production/preview/development):
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAIL`, `NEXT_PUBLIC_SITE_URL`.

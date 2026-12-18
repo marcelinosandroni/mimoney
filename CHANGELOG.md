@@ -89,13 +89,19 @@ First production release. 44 tasks across phases 0–7, deployed at
 **Phase 7 — Design, deploy, QA, handoff**
 - Unified Matrix header across all routes, 390px overflow fixes, contrast fixes;
   `docs/visual-qa.md` + `docs/evidence/visual-qa/report.json` (0 off-token
-  colours, 0 pending findings).
-- Production deploy on Vercel (`https://mimoney-orcin.vercel.app`), migrations
-  and seed on the remote Supabase, authenticated smoke of the dashboard, health
-  probe and MCP (`get_balance` → R$ 1.892,56).
-- Dogfood exploratory QA on production (`docs/dogfood.md`, 15 checks, zero open
-  P0/P1) with coverage gaps fixed (`tests/e2e/previsao.spec.ts`,
-  `tests/e2e/salario.spec.ts`, `tests/e2e/contas.spec.ts`).
+  colours, 0 pending findings); native date/month picker glyphs on the green
+  token (`254f4b9`).
+- Production deploy on Vercel (`https://mimoney-orcin.vercel.app`), 11/11
+  migrations on the remote Supabase, authenticated smoke of the dashboard (7/7
+  routes `200`), health probe and MCP (`get_balance` → R$ 1.892,56) —
+  `docs/evidence/run-task-7.2/summary.md`.
+- Dogfood exploratory QA on production (`docs/dogfood.md`, 24 checks, 0 console
+  errors) with 4 bugs found and fixed (`517627d`): out-of-range page hit the
+  error boundary (now counts + clamps to the last page), manual form accepted a
+  category of the opposite direction (server-side validation), transfer-leg edit
+  rendered a useless form (alert only now), e2e `.kicker` 11px exemption;
+  redeployed as `dpl_9KvZAHTSYam6E52A7SF8jHHUZqeY`. Zero open P0/P1 (one P2 UX:
+  category select still lists both directions).
 - README (reproducible setup + full MCP reference), this CHANGELOG, closed
   `SDD/specs/PLAN.md`, phase archive in `SDD/specs/history/phases/`, git tag
   `v1.0.0`.
