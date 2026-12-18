@@ -21,6 +21,9 @@ export function AppHeader() {
           <a href="/" className="btn-ghost tap-target whitespace-nowrap">
             Dashboard
           </a>
+          <a href="/lancamentos" className="btn-ghost tap-target whitespace-nowrap">
+            Lançamentos
+          </a>
           <a href="/salario" className="btn-ghost tap-target whitespace-nowrap">
             Salário
           </a>

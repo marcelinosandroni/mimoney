@@ -25,15 +25,38 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
+  // `lancamentos.spec.ts` mutates the ledger (create/edit/delete) and asserts
+  // the dashboard KPIs react, so it runs AFTER every read-only spec on both
+  // browsers instead of racing them in parallel.
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    {
+      name: "chromium",
+      testIgnore: /lancamentos\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "firefox",
+      testIgnore: /lancamentos\.spec\.ts/,
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "lancamentos-crud-chromium",
+      testMatch: /lancamentos\.spec\.ts/,
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "lancamentos-crud-firefox",
+      testMatch: /lancamentos\.spec\.ts/,
+      dependencies: ["firefox", "lancamentos-crud-chromium"],
+      use: { ...devices["Desktop Firefox"] },
+    },
   ],
   webServer: {
     command:
       target === "build"
         ? `npm run build && npx next start -p ${port}`
-        : `npm run dev -p ${port}`,
+        : `npm run dev -- -p ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

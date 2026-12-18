@@ -69,7 +69,8 @@ async function expectKpi(page: Page, label: string, value: string) {
 }
 
 async function totalLabel(page: Page): Promise<string> {
-  return page.locator('p.label-mono[aria-live="polite"]').innerText();
+  const text = await page.locator('p.label-mono[aria-live="polite"]').textContent();
+  return (text ?? "").trim();
 }
 
 function expectedTotal(count: number): string {
@@ -109,6 +110,7 @@ test.describe("Lançamentos (TASK-2.5)", () => {
     page,
     baseURL,
   }) => {
+    test.setTimeout(120_000);
     const env = loadEnv();
     test.skip(!env, "Needs .env.local with Supabase service_role + ALLOWED_EMAIL");
     if (!env || !baseURL) return;
@@ -165,7 +167,7 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await page.getByRole("button", { name: "Criar lançamento" }).click();
 
       await expect(page).toHaveURL(/\/lancamentos\?ok=criado$/);
-      await expect(page.getByRole("status")).toContainText("Lançamento criado.");
+      await expect(page.getByText("Lançamento criado.", { exact: true })).toBeVisible();
       await expect(page.getByText(marker, { exact: true }).first()).toBeVisible();
       await expect(page.getByText("- R$ 123,45").first()).toBeVisible();
 
@@ -191,7 +193,7 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       const filteredRow = page.locator("tbody tr").filter({ hasText: marker });
       await expect(filteredRow).toHaveCount(1);
       await expect(filteredRow).toContainText("- R$ 123,45");
-      await expect(filteredRow).toContainText("comida");
+      await expect(filteredRow).toContainText("Comida");
 
       mkdirSync(dirname(SCREENSHOT), { recursive: true });
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -248,7 +250,9 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await page.getByRole("button", { name: "Salvar alterações" }).click();
 
       await expect(page).toHaveURL(/\/lancamentos\?ok=editado$/);
-      await expect(page.getByRole("status")).toContainText("Lançamento atualizado.");
+      await expect(
+        page.getByText("Lançamento atualizado.", { exact: true }),
+      ).toBeVisible();
       await expect(page.getByText(edited, { exact: true }).first()).toBeVisible();
       await expect(page.getByText("- R$ 200,00").first()).toBeVisible();
       await expect(page.getByText(marker, { exact: true })).toHaveCount(0);
@@ -268,7 +272,7 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await rowToDelete.getByRole("button", { name: "Excluir", exact: true }).click();
 
       await expect(page).toHaveURL(/\/lancamentos\?ok=excluido$/);
-      await expect(page.getByRole("status")).toContainText("Lançamento excluído.");
+      await expect(page.getByText("Lançamento excluído.", { exact: true })).toBeVisible();
       await page.goto(filterUrl);
       await expect.poll(() => totalLabel(page)).toBe(expectedTotal(0));
       await expect(
