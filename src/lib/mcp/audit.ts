@@ -19,6 +19,8 @@ export const MAX_STRING_LENGTH = 200;
 export const MAX_ERROR_LENGTH = 500;
 export const MAX_ARRAY_ITEMS = 20;
 export const MAX_DEPTH = 6;
+export const MAX_RESULT_LENGTH = 1500;
+export const MAX_RESULT_FIELD_LENGTH = 200;
 
 export const REDACTED = "[REDACTED]";
 export const OMITTED = "[OMITTED]";
@@ -113,6 +115,41 @@ export function sanitizeErrorText(error: string | null | undefined): string | nu
   return scrubbed.length > 0 ? scrubbed : null;
 }
 
+/**
+ * Returns a small JSON-safe summary of a tool result (`result_summary` column).
+ *
+ * Reuses the params sanitizer (secrets redacted, `csv_base64` dropped, long
+ * strings truncated, arrays capped). If the sanitized payload is still larger
+ * than `MAX_RESULT_LENGTH`, only its shape is kept: each oversized field is
+ * replaced by `[OMITTED n chars]` / `[OMITTED n items]`, so a long transaction
+ * list or import report never lands raw in the audit row.
+ */
+export function summarizeResult(value: unknown): Record<string, unknown> {
+  if (value === null || value === undefined) return {};
+  const sanitized = sanitizeValue(value, 0);
+  if (sanitized === null || typeof sanitized !== "object" || Array.isArray(sanitized)) {
+    return { value: sanitized };
+  }
+  const record = sanitized as Record<string, unknown>;
+  const serialized = JSON.stringify(record);
+  if (serialized.length <= MAX_RESULT_LENGTH) return record;
+
+  const out: Record<string, unknown> = {
+    _truncated: `[OMITTED ${serialized.length} chars]`,
+  };
+  for (const [key, item] of Object.entries(record)) {
+    const entryJson = JSON.stringify(item) ?? "";
+    if (entryJson.length <= MAX_RESULT_FIELD_LENGTH) {
+      out[key] = item;
+    } else if (Array.isArray(item)) {
+      out[key] = `[OMITTED ${item.length} items]`;
+    } else {
+      out[key] = `[OMITTED ${entryJson.length} chars]`;
+    }
+  }
+  return out;
+}
+
 export interface AuditEntryInput {
   ownerId: string;
   tokenId: string | null;
@@ -120,6 +157,8 @@ export interface AuditEntryInput {
   scope?: string | null;
   tool: string;
   params: unknown;
+  /** Tool result payload (raw); summarized by `summarizeResult`. */
+  result?: unknown;
   ok: boolean;
   error?: string | null;
   durationMs: number;
@@ -132,6 +171,7 @@ export interface AuditRow {
   scope: string | null;
   tool: string;
   params: Record<string, unknown>;
+  result_summary: Record<string, unknown>;
   ok: boolean;
   error: string | null;
   duration_ms: number;
@@ -152,6 +192,7 @@ export function buildAuditRow(entry: AuditEntryInput): AuditRow {
     scope: entry.scope ?? null,
     tool: entry.tool,
     params: sanitizeParams(entry.params),
+    result_summary: summarizeResult(entry.result),
     ok: entry.ok,
     error: sanitizeErrorText(entry.error),
     duration_ms: Math.max(0, duration),

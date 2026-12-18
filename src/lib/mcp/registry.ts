@@ -52,7 +52,11 @@ function audited(tool: ToolDefinition): ToolDefinition {
     ...tool,
     handler: async (input, context) => {
       const startedAt = Date.now();
-      const record = async (ok: boolean, error: string | null): Promise<void> => {
+      const record = async (
+        ok: boolean,
+        error: string | null,
+        result?: unknown,
+      ): Promise<void> => {
         // Unit tests run without Supabase env; skip the insert there.
         if (
           !process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -69,6 +73,7 @@ function audited(tool: ToolDefinition): ToolDefinition {
             scope: context.scope,
             tool: tool.name,
             params: input,
+            result,
             ok,
             error,
             durationMs: Date.now() - startedAt,
@@ -83,11 +88,15 @@ function audited(tool: ToolDefinition): ToolDefinition {
       try {
         const result = await handler(input, context);
         const toolFailed = result.isError === true;
-        await record(!toolFailed, toolFailed ? resultErrorText(result) : null);
+        await record(
+          !toolFailed,
+          toolFailed ? resultErrorText(result) : null,
+          toolFailed ? null : resultPayload(result),
+        );
         return result;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        await record(false, message);
+        await record(false, message, null);
         throw error;
       }
     },
@@ -98,6 +107,20 @@ function resultErrorText(result: CallToolResult): string {
   const first = result.content.find((item) => item.type === "text");
   if (first && first.type === "text" && first.text.trim().length > 0) return first.text;
   return "tool returned isError";
+}
+
+/** Extracts the payload of a successful tool result for `result_summary`. */
+function resultPayload(result: CallToolResult): unknown {
+  if (result.structuredContent !== undefined) return result.structuredContent;
+  const first = result.content.find((item) => item.type === "text");
+  if (first && first.type === "text" && first.text.trim().length > 0) {
+    try {
+      return JSON.parse(first.text);
+    } catch {
+      return { text: first.text };
+    }
+  }
+  return null;
 }
 
 /** Registers a tool. Duplicate names are a programming error. */
