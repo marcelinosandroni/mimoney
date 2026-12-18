@@ -1,0 +1,286 @@
+{
+  "at": "2026-12-18T15:11:36.091Z",
+  "baseUrl": "https://mimoney-orcin.vercel.app",
+  "results": {
+    "health_and_anon": {
+      "health": {
+        "status": 200,
+        "body": "{\"db\":\"ok\"}"
+      },
+      "protectedAnonymous": {
+        "status": 307,
+        "location": "/login?next=%2Flancamentos"
+      }
+    },
+    "login_real": {
+      "landed": "https://mimoney-orcin.vercel.app/",
+      "h1": "Seu realizado em números"
+    },
+    "routes_after_login": {
+      "/": {
+        "status": 200,
+        "h1": "Seu realizado em números",
+        "headingOk": true
+      },
+      "/lancamentos": {
+        "status": 200,
+        "h1": "Lançamentos",
+        "headingOk": true
+      },
+      "/previsao": {
+        "status": 200,
+        "h1": "Previsão até 31/12",
+        "headingOk": true
+      },
+      "/salario": {
+        "status": 200,
+        "h1": "Salário líquido",
+        "headingOk": true
+      },
+      "/contas": {
+        "status": 200,
+        "h1": "Contas e dívidas",
+        "headingOk": true
+      },
+      "/importar": {
+        "status": 200,
+        "h1": "Importar extratos",
+        "headingOk": true
+      },
+      "/config": {
+        "status": 200,
+        "h1": "Configurações e MCP",
+        "headingOk": true
+      }
+    },
+    "lancamentos_post_fix": {
+      "totalLabel": "139 LANÇAMENTOS",
+      "firstPagination": "Anterior | PÁGINA 1 DE 6 | Próxima",
+      "clamp25": {
+        "status": "Lançamentos",
+        "pagination": "Anterior | PÁGINA 6 DE 6 | Próxima",
+        "rows": 14
+      },
+      "clamp100": {
+        "status": "Lançamentos",
+        "pagination": "Anterior | PÁGINA 2 DE 2 | Próxima",
+        "rows": 39
+      },
+      "transferEdit": {
+        "alerts": [
+          "Perna de transferência não pode ser editada individualmente. Exclua o lançamento no histórico para remover a transferência.",
+          ""
+        ],
+        "hasEditHeading": 0,
+        "hasCreateHeading": 1
+      },
+      "mismatch": {
+        "error": "A categoria é de saída e não bate com a direção do lançamento.",
+        "url": "/lancamentos"
+      },
+      "txDelta": 0,
+      "markerInserted": 0
+    },
+    "lancamentos_validation": {
+      "amountError": "Valor inválido. Use, por exemplo, 1.234,56.",
+      "url": "/lancamentos"
+    },
+    "contas_pay_invalid": {
+      "billId": "comida-base",
+      "error": "Valor inválido. Use, por exemplo, 1.234,56.",
+      "before": {
+        "status": "aberto",
+        "paid_transaction_id": null
+      },
+      "after": {
+        "status": "aberto",
+        "paid_transaction_id": null
+      }
+    },
+    "importar_previews": {
+      "caixa": {
+        "heading": "extrato-2026-12.csv",
+        "summary": "CAIXA · 70 LINHAS · 0 NOVAS · 70 DUPLICADAS",
+        "confirm": "Registrar lote (0 novas)"
+      },
+      "alelo": {
+        "heading": "extrato-2026-alelo.csv",
+        "summary": "ALELO · 66 LINHAS · 0 NOVAS · 66 DUPLICADAS",
+        "confirm": "Registrar lote (0 novas)"
+      },
+      "batchesDelta": 0,
+      "txDelta": 0
+    },
+    "salario_golden_and_validation": {
+      "latest": "Líquido 11/2026 · R$ 2.422,93",
+      "hasGolden": true,
+      "grossError": "Informe o salário bruto (ex.: 9.500,00).",
+      "alerts": [
+        "O vale não pode exceder o bruto.",
+        "O vale não pode ser maior que o salário bruto.",
+        ""
+      ],
+      "payrollDelta": 0
+    },
+    "previsao_scenarios": {
+      "initial": "TOTAL 31/12 |  | R$ 7.915,49 |  | Dinheiro + cartões (VA 2.000 + POD 2.000)",
+      "afterArroz": "TOTAL 31/12 |  | R$ 7.815,49 |  | Com cenário: ajuste de − R$ 100,00 no dinheiro",
+      "afterAdvogado": "TOTAL 31/12 |  | R$ 6.315,49 |  | Com cenário: ajuste de − R$ 1.600,00 no dinheiro"
+    },
+    "config_and_mcp": {
+      "tokensBefore": 17,
+      "nameError": "Use de 1 a 60 caracteres.",
+      "tokensAfterBad": 17,
+      "tokenFormatOk": true,
+      "tokenHashSha256": true,
+      "readScope": "read",
+      "readTools": [
+        "get_balance",
+        "get_forecast",
+        "get_realized",
+        "list_bills",
+        "list_transactions"
+      ],
+      "writeToolsCount": 14,
+      "balance": {
+        "asOf": "2026-12-18",
+        "availableCents": 189256,
+        "availableBrl": "R$ 1.892,56",
+        "components": [
+          {
+            "accountId": "4b86e94b-379f-43d5-9703-f2910a86a622",
+            "name": "C6",
+            "kind": "bank",
+            "openingCents": 139,
+            "transactionsCents": 0,
+            "balanceCents": 139,
+            "balanceBrl": "R$ 1,39"
+          },
+          {
+            "accountId": "cc89a1af-5b71-422d-8c09-deb8f6df625f",
+            "name": "Caixa",
+            "kind": "cash",
+            "openingCents": 787,
+            "transactionsCents": 188330,
+            "balanceCents": 189117,
+            "balanceBrl": "R$ 1.891,17"
+          },
+          {
+            "accountId": "f05c1116-56fa-40f1-9ddd-25c95fa169d6",
+            "name": "CDB 100% CDI",
+            "kind": "liquidity",
+            "openingCents": 0,
+            "transactionsCents": 0,
+            "balanceCents": 0,
+            "balanceBrl": "R$ 0,00"
+          }
+        ],
+        "cards": [
+          {
+            "accountId": "5c04d3a7-4947-4a03-9605-15b7223d68dc",
+            "name": "Cartão antigo",
+            "kind": "card",
+            "openingCents": 0,
+            "transactionsCents": 1288,
+            "balanceCents": 1288,
+            "cardMask": "0014",
+            "usable": false,
+            "outsideBalance": true,
+            "countedInAvailable": false,
+            "balanceBrl": "R$ 12,88"
+          },
+          {
+            "accountId": "19ac81b0-73e5-45ea-af46-5eb786cbaab1",
+            "name": "POD",
+            "kind": "card",
+            "openingCents": 0,
+            "transactionsCents": 2681,
+            "balanceCents": 2681,
+            "cardMask": "7059",
+            "usable": false,
+            "outsideBalance": true,
+            "countedInAvailable": false,
+            "balanceBrl": "R$ 26,81"
+          },
+          {
+            "accountId": "1b7842c3-b0f8-4bb2-91c9-0fd4c05f1ce2",
+            "name": "VA",
+            "kind": "card",
+            "openingCents": 0,
+            "transactionsCents": 62860,
+            "balanceCents": 62860,
+            "cardMask": "5011",
+            "usable": true,
+            "outsideBalance": false,
+            "countedInAvailable": false,
+            "balanceBrl": "R$ 628,60"
+          },
+          {
+            "accountId": "16b52eda-9eee-4ed8-a79b-2cdb264673f9",
+            "name": "VR",
+            "kind": "card",
+            "openingCents": 0,
+            "transactionsCents": -24120,
+            "balanceCents": -24120,
+            "cardMask": "0012",
+            "usable": false,
+            "outsideBalance": true,
+            "countedInAvailable": false,
+            "balanceBrl": "-R$ 241,20"
+          }
+        ],
+        "outside": []
+      },
+      "forbidden": {
+        "status": 403,
+        "message": null
+      },
+      "missingKey": {
+        "status": 400,
+        "message": null
+      },
+      "dryRun": {
+        "status": 200,
+        "isError": false,
+        "payload": {
+          "dryRun": true,
+          "action": "create",
+          "transaction": {
+            "id": "(dry-run)",
+            "occurredOn": "2026-12-30",
+            "direction": "out",
+            "amountCents": 12345,
+            "amountBrl": "R$ 123,45",
+            "accountId": "cc89a1af-5b71-422d-8c09-deb8f6df625f",
+            "categoryId": null,
+            "description": "dogfood dry run",
+            "detail": null,
+            "source": "manual",
+            "externalHash": null,
+            "isRefund": false,
+            "refundOfId": null,
+            "transferId": null
+          }
+        }
+      },
+      "txDeltaDryRun": 0,
+      "noAuth": {
+        "status": 401,
+        "body": "{\"error\":\"unauthorized\"}"
+      },
+      "getWithRead": {
+        "status": 405,
+        "allow": "POST",
+        "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32000,\"message\":\"Method not allowed.\"}}"
+      },
+      "revokedCall": {
+        "status": 401,
+        "body": "{\"error\":\"unauthorized\"}"
+      }
+    },
+    "console_and_http": {
+      "consoleErrors": [],
+      "badResponses": []
+    }
+  }
+}
