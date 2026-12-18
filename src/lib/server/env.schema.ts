@@ -23,7 +23,7 @@ export const envSchema = z.object({
   // Canonical origin for metadata (canonical URLs, OG images). Optional: the
   // honest default is no canonical claim rather than a wrong one.
   NEXT_PUBLIC_SITE_URL: z
-    .url({ error: "must be an absolute URL (e.g. https://mimoney.vercel.app)" })
+    .url({ error: "must be an absolute URL (e.g. https://mimoney-orcin.vercel.app)" })
     .optional(),
 });
 
