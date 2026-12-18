@@ -9,13 +9,13 @@ import {
 } from "./theme";
 
 describe("theme ids", () => {
-  it("is dark-only: a single matrix palette", () => {
-    expect(THEME_IDS).toEqual(["matrix"]);
+  it("is dark-only: a single carbon palette (the kit/portfolio default)", () => {
+    expect(THEME_IDS).toEqual(["carbon"]);
   });
 
   it("has a default that is one of the declared themes", () => {
     expect(THEME_IDS).toContain(DEFAULT_THEME);
-    expect(DEFAULT_THEME).toBe("matrix");
+    expect(DEFAULT_THEME).toBe("carbon");
   });
 
   it("uses unique, url-safe identifiers", () => {
@@ -30,13 +30,13 @@ describe("normalizeThemeId", () => {
   it("falls back to the default for anything unrecognised", () => {
     for (const value of [
       "not-a-theme",
-      "carbon",
+      "matrix",
       "phosphor",
       "",
       null,
       undefined,
       42,
-      { id: "matrix" },
+      { id: "carbon" },
     ]) {
       expect(normalizeThemeId(value)).toBe(DEFAULT_THEME);
     }
@@ -52,7 +52,7 @@ describe("normalizeThemeId", () => {
 describe("isThemeId", () => {
   it("accepts a declared id and rejects everything else", () => {
     expect(isThemeId(THEME_IDS[0])).toBe(true);
-    expect(isThemeId("carbon")).toBe(false);
+    expect(isThemeId("matrix")).toBe(false);
     expect(isThemeId(null)).toBe(false);
   });
 });

@@ -5,17 +5,17 @@
 
    Every token — surface, text, border, accent, font, size, radius,
    space — lives in `./theme.css`, which is the canonical token file
-   for this app: the Matrix palette (dark only), ported from
-   `~/marcelinosandroni.github.io/src/app/globals.css` →
-   `[data-theme="matrix"]`. `tests/unit/theme-tokens.test.ts` asserts
-   that the `[data-theme="matrix"]` block restates every colour token
-   in `@theme` and that no token is blue-dominant.
+   for this app: the carbon palette (dark only), verbatim from the kit
+   master `~/sdd-ai-stack/themes/carbon/tokens.css` (the default of the
+   SDD stack and of the portfolio). `tests/unit/theme-tokens.test.ts`
+   asserts that the `[data-theme="carbon"]` block restates every colour
+   token in `@theme` and that no legacy matrix hex leaks back in.
 
    Everything below this line is the app layer: base styles,
    primitives and utilities, which are free to be app-specific.
    The component layer mirrors the portfolio's visual language:
    Manrope for prose and numbers, JetBrains Mono for uppercase labels,
-   hairline 1px borders, 12px panel radius, lime as the single accent.
+   hairline 1px borders, 12px panel radius, neon lime as the single accent.
    ═══════════════════════════════════════════════════════════════ */
 
 @import "./theme.css";
@@ -33,8 +33,9 @@
     scroll-padding-top: 5.5rem;
     color-scheme: dark;
     /* The root paints too, not just <body>: every element that inherits from
-       <html> (head/meta/link included) must inherit Matrix green, never the
-       UA's default white, so no computed colour sits off the ramp. */
+       <html> (head/meta/link included) must inherit the carbon canvas and
+       warm off-white text, never the UA's default white/black, so no computed
+       colour sits off the ramp. */
     background-color: var(--color-surface-base);
     color: var(--color-text-primary);
     outline-color: var(--color-primary);
@@ -52,7 +53,7 @@
     overflow-x: hidden;
   }
 
-  /* Tier 0: structural micro-dot grid (Matrix green, fixed behind content,
+  /* Tier 0: structural micro-dot grid (lime signal, fixed behind content,
      the same quiet 32px rhythm as the portfolio). */
   body::before {
     content: "";
@@ -86,10 +87,10 @@
     outline-offset: 2px;
   }
 
-  /* The textarea resize grip is painted by the UA in #999999 — a grey that is
-     not on the Matrix ramp and cannot be recoloured. On a black page it reads
-     as a stray light pixel cluster; the fields in this app are short notes, so
-     the grip is removed rather than shipped off-palette. */
+  /* The textarea resize grip is painted by the UA in a grey that is not on
+     the carbon ramp and cannot be recoloured. On the obsidian slate canvas it
+     reads as a stray light pixel cluster; the fields in this app are short
+     notes, so the grip is removed rather than shipped off-palette. */
   textarea {
     resize: none;
   }
@@ -145,7 +146,7 @@
   .btn-primary {
     background-color: var(--color-primary);
     color: var(--color-on-primary);
-    box-shadow: 0 10px 30px -12px rgba(57, 255, 122, 0.45);
+    box-shadow: 0 10px 30px -12px rgba(186, 243, 54, 0.45);
   }
   .btn-primary:hover {
     background-color: var(--color-primary-dim);
@@ -203,7 +204,7 @@
     border: 1px solid var(--color-border-subtle);
     background-color: var(--color-surface-raised);
     padding: 1.5rem;
-    box-shadow: inset 0 1px 0 rgba(57, 255, 122, 0.04);
+    box-shadow: inset 0 1px 0 rgba(186, 243, 54, 0.04);
     transition: border-color 200ms ease;
   }
   .card:hover {
@@ -217,7 +218,7 @@
     border: 1px solid var(--color-border-subtle);
     background-color: var(--color-surface-raised);
     padding: 1.5rem;
-    box-shadow: inset 0 1px 0 rgba(57, 255, 122, 0.04);
+    box-shadow: inset 0 1px 0 rgba(186, 243, 54, 0.04);
     transition:
       border-color 200ms ease,
       box-shadow 250ms ease;
@@ -225,8 +226,8 @@
   .card-metric:hover {
     border-color: var(--color-border-prominent);
     box-shadow:
-      inset 0 1px 0 rgba(57, 255, 122, 0.04),
-      0 0 24px -8px rgba(57, 255, 122, 0.16);
+      inset 0 1px 0 rgba(186, 243, 54, 0.04),
+      0 0 24px -8px rgba(186, 243, 54, 0.16);
   }
   .card-metric::after {
     content: "";
@@ -314,14 +315,14 @@
   .field[aria-invalid="true"] {
     border-color: var(--color-error);
   }
-  /* Chromium paints the date/month picker glyph in UA white — off the Matrix
+  /* Chromium paints the date/month picker glyph in UA white — off the carbon
      ramp even with `color-scheme: dark` (208 white + 464 neutral pixels in the
      390/1440 sweep). Swap the glyph for the same calendar drawn in
      --color-text-secondary; the native click target and keyboard behaviour
-     stay intact. `--color-text-secondary` = #2fbf60. */
+     stay intact. `--color-text-secondary` = #94a3b8. */
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="month"]::-webkit-calendar-picker-indicator {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232fbf60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: center;
     background-size: 14px 14px;
@@ -519,10 +520,10 @@
       box-shadow: 0 0 0 0 var(--mint-accent-glow);
     }
     70% {
-      box-shadow: 0 0 0 6px rgba(57, 255, 122, 0);
+      box-shadow: 0 0 0 6px rgba(186, 243, 54, 0);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(57, 255, 122, 0);
+      box-shadow: 0 0 0 0 rgba(186, 243, 54, 0);
     }
   }
 

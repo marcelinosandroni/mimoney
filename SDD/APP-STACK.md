@@ -20,7 +20,7 @@
 | **Extra backend** | Plain Node.js (MCP stdio entrypoint, scripts) | [stacks/node.md](./stacks/node.md) |
 | **AI / LLM** | not used | — |
 | **Deploy** | Vercel | [stacks/ci.md](./stacks/ci.md) |
-| **Design** | Matrix theme (dark-only, `DESIGN.md` tokens) | [DESIGN.md](./DESIGN.md) |
+| **Design** | Carbon theme (dark-only, kit default, `DESIGN.md` tokens) | [DESIGN.md](./DESIGN.md) |
 | **Versioning** | Git + Conventional Commits | [stacks/git.md](./stacks/git.md) |
 
 **Not used:** Prisma ORM (replaced by Supabase SQL migrations + typed client) and

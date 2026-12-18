@@ -1,7 +1,7 @@
 import { signOutAction } from "@/features/auth/actions";
 
 /**
- * The authenticated app chrome (dark only, Matrix tokens), shared by every
+ * The authenticated app chrome (dark only, carbon tokens), shared by every
  * screen: dashboard, ledger, forecast, payroll, bills, import and config.
  *
  * Mirrors the portfolio header: Manrope extrabold wordmark with the lime

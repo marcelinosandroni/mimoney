@@ -96,7 +96,7 @@ MCP → Bearer → token hash → scope → zod → /api/mcp (HTTP) | pnpm mcp (
 | Query (read) | `features/x/queries.ts` | read entrypoint, auth + authz |
 | Route component | `app/…/page.tsx` | layout + composition only |
 | Env / clients | `src/lib/server/` | single boot point (`env.ts`) |
-| Design token | `app/globals.css` | single source of the Matrix theme |
+| Design token | `app/theme.css` | single source of the carbon theme |
 
 ## 🧪 Testability
 

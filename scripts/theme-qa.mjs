@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Theme QA — screenshots + DOM token audit for the dark-only Matrix shell.
+ * Theme QA — screenshots + DOM token audit for the dark-only carbon shell.
  *
  * Usage:
  *   node scripts/theme-qa.mjs [baseUrl] [outDir]
@@ -10,7 +10,7 @@
  *   2. waits for fonts and the network to settle
  *   3. writes a full-page screenshot to <outDir>/<name>-<width>.png
  *   4. walks every element and records any computed colour that is NOT on the
- *      Matrix ramp (blue-dominant, or a neutral grey that is not black/alpha)
+ *      carbon ramp (a legacy matrix/phosphor hex, or a neon-green signal)
  * then writes <outDir>/dom-audit.json and exits 1 if any violation was seen.
  *
  * The pixel-level audit of the PNGs lives in scripts/theme-audit.py.
@@ -32,27 +32,66 @@ const VIEWPORTS = [
 ];
 
 const TOKEN_HEX = [
-  "#000000",
-  "#030705",
-  "#060d08",
-  "#0a140c",
-  "#0f1d12",
-  "#0d1a10",
-  "#0a1a0e",
-  "#123d1c",
-  "#1f8040",
-  "#2fbf60",
-  "#39ff7a",
-  "#4dffa0",
-  "#0a7a2c",
-  "#0b6b28",
-  "#001a08",
-  "#00120a",
-  "#b6ffcd",
-  "#c6ffdb",
-  "#ff6b6b",
-  "#2b0000",
+  "#111319",
+  "#0a0d12",
+  "#11151c",
+  "#181e27",
+  "#191c21",
+  "#1d2025",
+  "#272a30",
+  "#32353b",
+  "#36393f",
+  "#e1e2ea",
+  "#f4f1ea",
+  "#94a3b8",
+  "#7d8ba0",
+  "#1e2633",
+  "#2d384b",
+  "#8d937b",
+  "#434935",
+  "#baf336",
+  "#a1d811",
+  "#253600",
+  "#45dfa4",
+  "#34d399",
+  "#003825",
+  "#00bd85",
+  "#00452e",
+  "#93c5fd",
+  "#003257",
+  "#cce2ff",
+  "#306698",
+  "#ffb4ab",
+  "#690005",
+  "#93000a",
+  "#ffdad6",
 ];
+const LEGACY_RGB = new Set(
+  [
+    "#39ff7a",
+    "#2fbf60",
+    "#1f8040",
+    "#4dffa0",
+    "#030705",
+    "#060d08",
+    "#0a140c",
+    "#0f1d12",
+    "#0d1a10",
+    "#0a1a0e",
+    "#123d1c",
+    "#0a7a2c",
+    "#0b6b28",
+    "#001a08",
+    "#00120a",
+    "#b6ffcd",
+    "#c6ffdb",
+    "#ff6b6b",
+    "#2b0000",
+  ].map((hex) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(",");
+  }),
+);
 const TOKEN_RGB = new Set(
   TOKEN_HEX.map((hex) => {
     const n = Number.parseInt(hex.slice(1), 16);
@@ -72,15 +111,15 @@ function parseRgb(value) {
   return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
 }
 
-/** Is this rgb on the Matrix ramp? Blue must never lead; greys must be black or alpha. */
+/** Is this rgb on the carbon ramp? Legacy matrix/phosphor hex or neon green is not. */
 function classify(rgb) {
   if (!rgb || rgb.a === 0) return null;
   const key = `${rgb.r},${rgb.g},${rgb.b}`;
   if (TOKEN_RGB.has(key)) return null;
-  if (rgb.b > rgb.g) return `blue-dominant rgb(${key})`;
-  const spread = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
-  const isGrey = spread <= 6 && Math.min(rgb.r, rgb.g, rgb.b) > 0;
-  if (isGrey) return `off-palette neutral rgb(${key})`;
+  if (LEGACY_RGB.has(key)) return `legacy matrix rgb(${key})`;
+  if (rgb.g - rgb.r >= 80 && rgb.g - rgb.b >= 62 && rgb.g >= 100) {
+    return `neon-green rgb(${key})`;
+  }
   return null;
 }
 

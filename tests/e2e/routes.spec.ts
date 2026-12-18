@@ -33,14 +33,15 @@ test.describe("App area", () => {
 });
 
 test.describe("Theme (dark only)", () => {
-  // MiMoney ships ONE palette: Matrix, server-rendered as data-theme="matrix"
-  // on <html>. No switcher, no boot script, no light mode.
-  test("pins the matrix palette on <html> with no switcher or boot script", async ({
+  // MiMoney ships ONE palette: carbon (the kit/portfolio default),
+  // server-rendered as data-theme="carbon" on <html>. No switcher, no boot
+  // script, no light mode.
+  test("pins the carbon palette on <html> with no switcher or boot script", async ({
     page,
   }) => {
     await page.goto("/");
 
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "matrix");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
     await expect(page.getByRole("button", { name: /switch theme/i })).toHaveCount(0);
     await expect(page.locator('script[src="/theme-init.js"]')).toHaveCount(0);
 
@@ -48,7 +49,7 @@ test.describe("Theme (dark only)", () => {
     expect(boot.status()).toBe(404);
   });
 
-  test("applies the matrix tokens: black ground, green text, error red, Manrope + JetBrains Mono", async ({
+  test("applies the carbon tokens: slate ground, warm off-white text, lime signal, Manrope + JetBrains Mono", async ({
     page,
   }) => {
     await page.goto("/");
@@ -69,15 +70,14 @@ test.describe("Theme (dark only)", () => {
       };
     });
 
-    expect(tokens.bodyBg).toBe("rgb(0, 0, 0)");
-    expect(tokens.bodyColor).toBe("rgb(57, 255, 122)");
+    expect(tokens.bodyBg).toBe("rgb(10, 13, 18)");
+    expect(tokens.bodyColor).toBe("rgb(244, 241, 234)");
     expect(tokens.bodyFont).toMatch(/Manrope/i);
     expect(tokens.monoFont).toMatch(/JetBrains Mono/i);
-    // The minifier folds #000000 to #000; both are the same black.
-    expect(tokens.base.toLowerCase()).toMatch(/^#000(000)?$/);
-    expect(tokens.error.toLowerCase()).toBe("#ff6b6b");
-    expect(tokens.secondary.toLowerCase()).toBe("#2fbf60");
-    expect(tokens.muted.toLowerCase()).toBe("#1f8040");
+    expect(tokens.base.toLowerCase()).toBe("#0a0d12");
+    expect(tokens.error.toLowerCase()).toBe("#ffb4ab");
+    expect(tokens.secondary.toLowerCase()).toBe("#94a3b8");
+    expect(tokens.muted.toLowerCase()).toBe("#7d8ba0");
   });
 });
 

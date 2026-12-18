@@ -10,13 +10,15 @@
  * route x viewport:
  *   - writes a full-page screenshot to <printsDir>/mimoney-<route>-<width>.png
  *   - asserts no horizontal overflow (scrollWidth <= innerWidth)
- *   - audits every computed colour: no blue-dominant rgb (b > r+40 && b > g+40),
- *     no off-palette neutral grey outside the Matrix ramp
+ *   - audits every computed colour: no legacy matrix/phosphor hex and no
+ *     neon-green signal (g-r >= 80 && g-b >= 62 && g >= 100 — the old phosphor
+ *     ramp) — carbon's lime (#baf336, g-r=57) and mint (#45dfa4, g-b=59) stay
+ *     under both thresholds, so a hit is residue from the old theme
  *   - checks text contrast (WCAG AA) and, on mobile, that tap targets are >= 44px
  *   - audits the PNG pixels too (UA-painted glyphs never show up in
- *     getComputedStyle): flags white (min >= 240), blue-dominant (b > g+4) and
- *     neutral grey (spread <= 8, max > 16, b >= g-1) pixels — the three ways a
- *     colour can sit outside the Matrix ramp
+ *     getComputedStyle): flags white (min >= 240), pure black (0,0,0 — the old
+ *     matrix ground) and neon green (the predicate above) — the ways a colour
+ *     can sit outside the carbon ramp
  * Writes docs/evidence/visual-qa/report.json and exits 1 on any hard violation.
  */
 import {
@@ -54,8 +56,60 @@ const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900, mobile: false },
 ];
 
+/*
+ * The carbon palette — verbatim from src/app/theme.css / the kit master
+ * ~/sdd-ai-stack/themes/carbon/tokens.css. Slate ground, warm off-white text,
+ * lime signal, mint status, slate-blue taxonomy, red error.
+ */
 const TOKEN_HEX = [
-  "#000000",
+  "#111319",
+  "#0a0d12",
+  "#11151c",
+  "#181e27",
+  "#191c21",
+  "#1d2025",
+  "#272a30",
+  "#32353b",
+  "#36393f",
+  "#e1e2ea",
+  "#f4f1ea",
+  "#94a3b8",
+  "#7d8ba0",
+  "#1e2633",
+  "#2d384b",
+  "#8d937b",
+  "#434935",
+  "#baf336",
+  "#a1d811",
+  "#253600",
+  "#45dfa4",
+  "#34d399",
+  "#003825",
+  "#00bd85",
+  "#00452e",
+  "#93c5fd",
+  "#003257",
+  "#cce2ff",
+  "#306698",
+  "#ffb4ab",
+  "#690005",
+  "#93000a",
+  "#ffdad6",
+];
+const TOKEN_RGB = new Set(
+  TOKEN_HEX.map((hex) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(",");
+  }),
+);
+
+/* The palettes this app no longer ships: any computed colour equal to one of
+   these is a hard failure, not a warning. */
+const LEGACY_HEX = [
+  "#39ff7a",
+  "#2fbf60",
+  "#1f8040",
+  "#4dffa0",
   "#030705",
   "#060d08",
   "#0a140c",
@@ -63,21 +117,17 @@ const TOKEN_HEX = [
   "#0d1a10",
   "#0a1a0e",
   "#123d1c",
-  "#1f8040",
-  "#2fbf60",
-  "#39ff7a",
-  "#4dffa0",
   "#0a7a2c",
   "#0b6b28",
   "#001a08",
   "#00120a",
   "#b6ffcd",
   "#c6ffdb",
-  "#ff6b6b",
   "#2b0000",
+  "#ff6b6b",
 ];
-const TOKEN_RGB = new Set(
-  TOKEN_HEX.map((hex) => {
+const LEGACY_RGB = new Set(
+  LEGACY_HEX.map((hex) => {
     const n = Number.parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(",");
   }),
@@ -187,23 +237,20 @@ function decodePng(buffer) {
 function pixelAudit(file) {
   const { width, height, bpp, data } = decodePng(readFileSync(file));
   let white = 0;
-  let blue = 0;
-  let neutral = 0;
+  let black = 0;
+  let neon = 0;
   for (let i = 0; i < data.length; i += bpp) {
     const r = data[i];
     const g = data[i + 1];
     const b = data[i + 2];
     if (Math.min(r, g, b) >= 240) white++;
-    else if (b > g + 4) blue++;
-    else if (
-      Math.max(r, g, b) - Math.min(r, g, b) <= 8 &&
-      Math.max(r, g, b) > 16 &&
-      b >= g - 1
-    ) {
-      neutral++;
-    }
+    else if (r === 0 && g === 0 && b === 0) black++;
+    // The old phosphor signal: green leads red by 80+ and blue by 62+.
+    // Carbon lime (g-r=57) and mint (g-b=59) sit below both, so this only
+    // fires on matrix-green residue (39ff7a: 198/133, 2fbf60: 144/95, ...).
+    else if (g - r >= 80 && g - b >= 62 && g >= 100) neon++;
   }
-  return { width, height, pixels: width * height, white, blue, neutral };
+  return { width, height, pixels: width * height, white, black, neon };
 }
 
 const browser = await chromium.launch();
@@ -260,8 +307,9 @@ for (const vp of VIEWPORTS) {
     const pixels = pixelAudit(shot);
 
     const audit = await page.evaluate(
-      ({ tokenRgbArr }) => {
+      ({ tokenRgbArr, legacyRgbArr }) => {
         const tokenSet = new Set(tokenRgbArr);
+        const legacySet = new Set(legacyRgbArr);
         const parse = (value) => {
           const m = /rgba?\(([^)]+)\)/.exec(value ?? "");
           if (!m) return null;
@@ -345,10 +393,8 @@ for (const vp of VIEWPORTS) {
               const c = parse(m[0]);
               if (!c || c.a === 0) continue;
               const key = `${c.r},${c.g},${c.b}`;
-              if (c.b > c.r + 40 && c.b > c.g + 40) {
-                const k = `${prop}|${key}`;
-                blueViolations.set(k, (blueViolations.get(k) ?? 0) + 1);
-              } else if (!tokenSet.has(key) && c.b > c.g + 4) {
+              const neonGreen = c.g - c.r >= 80 && c.g - c.b >= 62 && c.g >= 100;
+              if (legacySet.has(key) || neonGreen) {
                 const k = `${prop}|${key}`;
                 blueViolations.set(k, (blueViolations.get(k) ?? 0) + 1);
               } else if (
@@ -458,7 +504,7 @@ for (const vp of VIEWPORTS) {
           elements: document.querySelectorAll("*").length,
         };
       },
-      { tokenRgbArr: [...TOKEN_RGB] },
+      { tokenRgbArr: [...TOKEN_RGB], legacyRgbArr: [...LEGACY_RGB] },
     );
 
     const overflow = audit.scrollWidth > audit.innerWidth;
@@ -480,11 +526,11 @@ for (const vp of VIEWPORTS) {
       audit.blueViolations.length +
       entry.consoleErrors.length +
       pixels.white +
-      pixels.blue +
-      pixels.neutral;
+      pixels.black +
+      pixels.neon;
     report.totalFindings += hard;
     console.log(
-      `${route.path} @${vp.width}: overflow=${overflow} blue=${audit.blueViolations.length} neutral=${audit.neutralAdvisories.length} contrast=${audit.contrastCount} smallTargets=${audit.smallTargetsCount} px(white=${pixels.white},blue=${pixels.blue},neutral=${pixels.neutral}) console=${entry.consoleErrors.length}`,
+      `${route.path} @${vp.width}: overflow=${overflow} offRamp=${audit.blueViolations.length} neutral=${audit.neutralAdvisories.length} contrast=${audit.contrastCount} smallTargets=${audit.smallTargetsCount} px(white=${pixels.white},black=${pixels.black},neon=${pixels.neon}) console=${entry.consoleErrors.length}`,
     );
   }
   await context.close();

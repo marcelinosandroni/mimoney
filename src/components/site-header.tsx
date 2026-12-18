@@ -8,7 +8,7 @@
  * Same rail as the portfolio: extrabold wordmark with the lime period, mono
  * uppercase nav links, quiet bordered CTA. On a phone the nav scrolls on its
  * own row below the brand so the CTA always fits. Dark only — no theme
- * control, because there is only one palette (Matrix).
+ * control, because there is only one palette (carbon).
  */
 export function SiteHeader() {
   return (

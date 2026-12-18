@@ -98,8 +98,8 @@ test.describe("Dashboard `/` (TASK-2.4)", () => {
         .first(),
     ).toBeVisible();
 
-    // Matrix theme still holds on the authenticated view.
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "matrix");
+    // The carbon theme still holds on the authenticated view.
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
 
     mkdirSync(dirname(SCREENSHOT), { recursive: true });
     await page.setViewportSize({ width: 1440, height: 900 });

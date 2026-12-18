@@ -1,15 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════
-   DESIGN TOKENS — MATRIX (dark only) · the portable half of this design system
+   DESIGN TOKENS — CARBON (dark only) · the portable half of this design system
 
    Every colour, font, size, radius and space, and nothing else.
-   Values are the `[data-theme="matrix"]` tokens from
-   ~/marcelinosandroni.github.io/src/app/globals.css.
+   Verbatim copy of the kit master `~/sdd-ai-stack/themes/carbon/tokens.css`
+   (the default palette of the SDD stack and of the portfolio —
+   `~/marcelinosandroni.github.io/src/app/globals.css` → `[data-theme="carbon"]`).
+   The copy is local because Turbopack refuses an `@import` outside the project
+   root. Edit tokens HERE and nowhere else; never in a component (DESIGN.md §2).
 
-   DARK ONLY: there is no second palette and no theme switch. The
-   `[data-theme="matrix"]` block below restates every colour token so
-   the selector in <html> is the single switch the app ships; a token
-   added to @theme must be added there too (tests/unit/theme-tokens.test.ts
-   fails if the two blocks drift or if any surface leaks blue).
+   DARK ONLY: there is no light mode and no theme switch. The
+   `[data-theme="carbon"]` block below restates every colour token so the
+   selector in <html> is the single switch the app ships; a token added to
+   @theme must be added there too (tests/unit/theme-tokens.test.ts fails if the
+   two blocks drift, if a matrix/phosphor hex leaks back in, or if a token
+   outside the carbon palette appears).
 
    Rule: SDD/DESIGN.md. NEVER edit a token outside this file, and
    never edit it in a component.
@@ -21,53 +25,56 @@
      resolve to nothing. */
 
   /* ── Surfaces ── */
-  --color-surface: #000000;
-  --color-surface-base: #000000;
-  --color-surface-raised: #030705;
-  --color-surface-overlay: #060d08;
-  --color-surface-container-low: #030705;
-  --color-surface-container: #060d08;
-  --color-surface-container-high: #0a140c;
-  --color-surface-container-highest: #0f1d12;
-  --color-surface-bright: #0d1a10;
+  --color-surface: #111319;
+  --color-surface-base: #0a0d12;
+  --color-surface-raised: #11151c;
+  --color-surface-overlay: #181e27;
+  --color-surface-container-low: #191c21;
+  --color-surface-container: #1d2025;
+  --color-surface-container-high: #272a30;
+  --color-surface-container-highest: #32353b;
+  --color-surface-bright: #36393f;
 
   /* ── Text ── */
-  --color-on-surface: #39ff7a;
-  --color-text-primary: #39ff7a;
-  --color-text-secondary: #2fbf60;
-  --color-text-muted: #1f8040;
+  --color-on-surface: #e1e2ea;
+  --color-text-primary: #f4f1ea;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #7d8ba0;
 
   /* ── Borders ── */
-  --color-border-subtle: #0a1a0e;
-  --color-border-prominent: #123d1c;
-  --color-outline: #2fbf60;
-  --color-outline-variant: #123d1c;
+  --color-border-subtle: #1e2633;
+  --color-border-prominent: #2d384b;
+  --color-outline: #8d937b;
+  --color-outline-variant: #434935;
 
-  /* ── Signals ── */
-  --color-primary: #39ff7a;
-  --color-primary-dim: #2fbf60;
-  --color-on-primary: #001a08;
-  --color-primary-container: #39ff7a;
-  --color-on-primary-container: #001a08;
-  --color-secondary: #39ff7a;
-  --color-secondary-dim: #2fbf60;
-  --color-on-secondary: #001a08;
-  --color-secondary-container: #0a7a2c;
-  --color-on-secondary-container: #b6ffcd;
-  --color-tertiary: #4dffa0;
-  --color-on-tertiary: #00120a;
-  --color-tertiary-container: #0b6b28;
-  --color-on-tertiary-container: #c6ffdb;
-  --color-error: #ff6b6b;
-  --color-on-error: #2b0000;
+  /* ── Accents ── */
+  --color-primary: #baf336;
+  --color-primary-dim: #a1d811;
+  --color-on-primary: #0a0d12;
+  --color-primary-container: #baf336;
+  --color-on-primary-container: #253600;
+  --color-secondary: #45dfa4;
+  --color-secondary-dim: #34d399;
+  --color-on-secondary: #003825;
+  --color-secondary-container: #00bd85;
+  --color-on-secondary-container: #00452e;
+  --color-tertiary: #93c5fd;
+  --color-on-tertiary: #003257;
+  --color-tertiary-container: #cce2ff;
+  --color-on-tertiary-container: #306698;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
 
   /* ── Glows ── */
-  --kpi-accent-glow: rgba(57, 255, 122, 0.12);
-  --mint-accent-glow: rgba(57, 255, 122, 0.1);
+  --kpi-accent-glow: rgba(186, 243, 54, 0.12);
+  --mint-accent-glow: rgba(52, 211, 153, 0.12);
 
-  /* ── Typography: families (Manrope + JetBrains Mono only) ── */
+  /* ── Typography: families (Manrope + JetBrains Mono + Playfair display) ── */
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-editorial: var(--font-playfair), ui-serif, Georgia, serif;
 
   /* ── Typography: scale ── */
   --text-display-hero: 64px;
@@ -114,6 +121,11 @@
   --text-body-sm: 13px;
   --text-body-sm--line-height: 20px;
 
+  --text-editorial-quote: 26px;
+  --text-editorial-quote--line-height: 36px;
+  --text-editorial-quote--letter-spacing: -0.01em;
+  --text-editorial-quote--font-weight: 500;
+
   --text-code-inline: 13px;
   --text-code-inline--line-height: 18px;
   --text-code-inline--letter-spacing: -0.01em;
@@ -147,45 +159,48 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   THEME: MATRIX — black ground, Matrix green, no blue in the ramp.
+   THEME: CARBON (default) — obsidian slate ground, neon lime signal,
+   mint status, slate-blue taxonomy.
 
    The only palette. Every colour token above is restated here, and
    tests/unit/theme-tokens.test.ts asserts the two blocks stay equal.
    ═══════════════════════════════════════════════════════════════ */
-[data-theme="matrix"] {
-  --color-surface: #000000;
-  --color-surface-base: #000000;
-  --color-surface-raised: #030705;
-  --color-surface-overlay: #060d08;
-  --color-surface-container-low: #030705;
-  --color-surface-container: #060d08;
-  --color-surface-container-high: #0a140c;
-  --color-surface-container-highest: #0f1d12;
-  --color-surface-bright: #0d1a10;
-  --color-on-surface: #39ff7a;
-  --color-text-primary: #39ff7a;
-  --color-text-secondary: #2fbf60;
-  --color-text-muted: #1f8040;
-  --color-border-subtle: #0a1a0e;
-  --color-border-prominent: #123d1c;
-  --color-outline: #2fbf60;
-  --color-outline-variant: #123d1c;
-  --color-primary: #39ff7a;
-  --color-primary-dim: #2fbf60;
-  --color-on-primary: #001a08;
-  --color-primary-container: #39ff7a;
-  --color-on-primary-container: #001a08;
-  --color-secondary: #39ff7a;
-  --color-secondary-dim: #2fbf60;
-  --color-on-secondary: #001a08;
-  --color-secondary-container: #0a7a2c;
-  --color-on-secondary-container: #b6ffcd;
-  --color-tertiary: #4dffa0;
-  --color-on-tertiary: #00120a;
-  --color-tertiary-container: #0b6b28;
-  --color-on-tertiary-container: #c6ffdb;
-  --color-error: #ff6b6b;
-  --color-on-error: #2b0000;
-  --kpi-accent-glow: rgba(57, 255, 122, 0.12);
-  --mint-accent-glow: rgba(57, 255, 122, 0.1);
+[data-theme="carbon"] {
+  --color-surface: #111319;
+  --color-surface-base: #0a0d12;
+  --color-surface-raised: #11151c;
+  --color-surface-overlay: #181e27;
+  --color-surface-container-low: #191c21;
+  --color-surface-container: #1d2025;
+  --color-surface-container-high: #272a30;
+  --color-surface-container-highest: #32353b;
+  --color-surface-bright: #36393f;
+  --color-on-surface: #e1e2ea;
+  --color-text-primary: #f4f1ea;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #7d8ba0;
+  --color-border-subtle: #1e2633;
+  --color-border-prominent: #2d384b;
+  --color-outline: #8d937b;
+  --color-outline-variant: #434935;
+  --color-primary: #baf336;
+  --color-primary-dim: #a1d811;
+  --color-on-primary: #0a0d12;
+  --color-primary-container: #baf336;
+  --color-on-primary-container: #253600;
+  --color-secondary: #45dfa4;
+  --color-secondary-dim: #34d399;
+  --color-on-secondary: #003825;
+  --color-secondary-container: #00bd85;
+  --color-on-secondary-container: #00452e;
+  --color-tertiary: #93c5fd;
+  --color-on-tertiary: #003257;
+  --color-tertiary-container: #cce2ff;
+  --color-on-tertiary-container: #306698;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  --kpi-accent-glow: rgba(186, 243, 54, 0.12);
+  --mint-accent-glow: rgba(52, 211, 153, 0.12);
 }

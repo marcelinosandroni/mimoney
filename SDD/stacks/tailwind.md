@@ -71,4 +71,4 @@ The template defines the primitives. **Don't repeat a long class string in 40 pl
   input/button pattern.
 - Minimum touch target **44px** on mobile.
 - Contrast: secondary text (`#94A3B8`) on a surface (`#11151C`) passes; muted text
-  (`#56657A`) only for decorative detail.
+  (`#7D8BA0`) only for decorative detail.

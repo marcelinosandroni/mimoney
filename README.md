@@ -7,8 +7,8 @@
 >
 > **Production:** <https://mimoney-orcin.vercel.app> · **Version:** `v1.0.0`
 
-Single-user (magic-link login + e-mail allowlist), pt-BR UI, **Matrix** theme
-(dark-only). Money is always **integer cents** (`bigint` in Postgres), dates use
+Single-user (magic-link login + e-mail allowlist), pt-BR UI, **carbon** theme
+(dark-only — the default palette of the SDD kit and of the portfolio). Money is always **integer cents** (`bigint` in Postgres), dates use
 `America/Sao_Paulo`.
 
 ## Golden numbers (the ledger's contract)
@@ -30,7 +30,7 @@ always reproduce:
 
 - **Next.js 16** (App Router, React 19, Server Components + Server Actions, Route Handlers)
 - **Supabase** (Postgres, Auth magic link, RLS on every table, `sa-east-1`)
-- **Tailwind CSS v4** + shadcn/ui, **Matrix** theme tokens (`SDD/DESIGN.md`)
+- **Tailwind CSS v4** + shadcn/ui, **carbon** theme tokens (`SDD/DESIGN.md`)
 - **TypeScript** strict, **Zod** schemas, **Biome** (lint + format)
 - **Vitest** (unit + integration) and **Playwright** (E2E against the production build)
 - **MCP** via `@modelcontextprotocol/sdk` — Streamable HTTP (`/api/mcp`) and stdio (`pnpm mcp`)
@@ -117,7 +117,7 @@ Every public table has **RLS enabled**: owner policy `auth.uid() = owner_id`;
 | `pnpm mcp:token <create\|list\|revoke>` | MCP token lifecycle (see below) |
 | `pnpm mcp` | MCP **stdio** server (same dispatcher as `/api/mcp`) |
 | `pnpm mcp:smoke` | End-to-end stdio check: initialize → tools/list → `get_balance(2026-12-18)` = 189256 |
-| `pnpm theme:qa` / `pnpm theme:audit` | Matrix theme QA (Playwright DOM audit / pixel audit) |
+| `pnpm theme:qa` / `pnpm theme:audit` | Theme QA (Playwright DOM audit / pixel audit) |
 
 ## Importing the extrato
 
@@ -155,7 +155,7 @@ Rules that hold on every path:
 
 | Transport | How | Auth |
 | --- | --- | --- |
-| Streamable HTTP (production) | `POST https://mimoney-orcin.vercel.app/api/mcp` | `Authorization: Bearer mm_…` |
+| Streamable HTTP (production) | `POST https://mimoney-orcin.vercel.app/api/mcp` | `Authorization: Bearer *** |
 | stdio (local) | `pnpm mcp` — reads token from `FINANCEIRO_MCP_TOKEN` (fallback `MIMONEY_MCP_TOKEN`) | same token table |
 
 The HTTP endpoint is **stateless** (`POST` only; `GET`/`DELETE` → 405, no
@@ -379,7 +379,7 @@ pnpm test:e2e                                            # builds + starts the p
   `pnpm install --frozen-lockfile` → `lint` → `typecheck` → `test` → `build`
   (Node from `.nvmrc`, pnpm 12.15.0, env from repository secrets).
 - **Visual QA** — `docs/visual-qa.md` + `docs/evidence/visual-qa/report.json`:
-  390×844 and 1440×900 across all screens, 0 colours outside the Matrix tokens,
+  390×844 and 1440×900 across all screens, 0 colours outside the carbon tokens,
   0 pending findings.
 
 ## Deploy
@@ -412,7 +412,7 @@ src/
                        dry_run), audit, stdio entrypoint, tools/{read,write-*}
   lib/server/          Supabase clients (service_role only here), env schema, health probe
   lib/import/          shared CSV import service + reconciliation
-  components/          Matrix UI shell
+  components/          carbon UI shell
 supabase/migrations/   11 versioned SQL migrations (tables, RLS, RPCs)
 scripts/               import-fixtures, mcp-token, mcp-smoke, theme-qa, visual-qa, check-rls
 tests/                 unit, integration, e2e, fixtures (sha256-pinned CSVs)
@@ -432,7 +432,7 @@ SDD/                   spec-driven rules, APP.md, ARCHITECTURE.md, specs/PLAN.md
 | [`CHANGELOG.md`](./CHANGELOG.md) | Feature history by phase |
 | [`docs/dogfood.md`](./docs/dogfood.md) | Exploratory QA report on production (TASK-7.3) |
 | [`docs/visual-qa.md`](./docs/visual-qa.md) | Visual QA report |
-| [`SDD/DESIGN.md`](./SDD/DESIGN.md) | Matrix design tokens and components |
+| [`SDD/DESIGN.md`](./SDD/DESIGN.md) | Carbon design tokens and components |
 
 ## License
 

@@ -4,6 +4,21 @@ All notable changes to **MiMoney** are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Theme: Matrix → carbon.** The app now ships the **carbon** palette — the
+  default of the design kit (`~/sdd-ai-stack/themes/carbon/tokens.css`) and of
+  the portfolio — verbatim in `src/app/theme.css` (`#0a0d12` ground, `#11151c`
+  raised, `#f4f1ea` text, `#94a3b8`/`#7d8ba0` muted ramp, `#baf336` lime,
+  `#45dfa4` mint, `#93c5fd` slate blue, `#1e2633`/`#2d384b` borders; Manrope +
+  JetBrains Mono + Playfair Display for the editorial voice). `<html
+  data-theme="carbon">`, `viewport.themeColor = "#0a0d12"`. Zero matrix hex
+  left in `src/` (guarded by `tests/unit/theme-tokens.test.ts`), icons and OG
+  card regenerated, SDD docs updated, 14 visual-QA prints re-captured
+  (0 off-ramp pixels, 0 contrast/tap-target/overflow findings).
+
 ## [1.0.0] — 2026-12-18
 
 First production release. 44 tasks across phases 0–7, deployed at

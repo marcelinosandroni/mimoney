@@ -6,7 +6,7 @@ import { ImageResponse } from "next/og";
  *
  * Colours are literals, not tokens, for the same reason as `manifest.ts`:
  * Satori renders the PNG on the server and evaluates no CSS file. The values
- * mirror `src/app/theme.css` (Matrix) so the card is the product, not an
+ * mirror `src/app/theme.css` (carbon) so the card is the product, not an
  * adjacent brand.
  *
  * No `fonts` array: the card renders with Satori's built-in families
@@ -16,11 +16,11 @@ export const alt = "MiMoney — controle financeiro pessoal";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const SURFACE_BASE = "#000000";
-const PRIMARY = "#39ff7a";
-const TEXT_PRIMARY = "#39ff7a";
-const TEXT_SECONDARY = "#2fbf60";
-const BORDER_SUBTLE = "#0a1a0e";
+const SURFACE_BASE = "#0a0d12";
+const PRIMARY = "#baf336";
+const TEXT_PRIMARY = "#f4f1ea";
+const TEXT_SECONDARY = "#94a3b8";
+const BORDER_SUBTLE = "#1e2633";
 
 export default function OgImage() {
   return new ImageResponse(
@@ -34,7 +34,7 @@ export default function OgImage() {
         padding: 80,
         backgroundColor: SURFACE_BASE,
         backgroundImage:
-          "radial-gradient(circle at 80% 12%, rgba(57, 255, 122, 0.10), transparent 55%)",
+          "radial-gradient(circle at 80% 12%, rgba(186, 243, 54, 0.10), transparent 55%)",
         border: `1px solid ${BORDER_SUBTLE}`,
         fontFamily: "sans-serif",
       }}

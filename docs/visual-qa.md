@@ -1,70 +1,72 @@
-# Visual-QA — tema Matrix, 390×844 e 1440×900 (TASK-7.1)
+# Visual-QA — tema carbon, 390×844 e 1440×900
 
 Varredura autenticada (magic link real Supabase via `/auth/callback`, mesma
 sessão RLS do owner que `tests/e2e/dashboard.spec.ts`) em todas as telas, feita
 por `scripts/visual-qa.mjs` contra o build de produção (`next start`).
 
-## Resultado por tela
+## Rodada de migração Matrix → carbon
 
-| Página | 390 | 1440 | achados | corrigidos |
-|---|---|---|---|---|
-| `/` (dashboard) | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 2 (header sem `/config` e demais rotas; overflow ~7px do header em 390px) | 2 |
-| `/lancamentos` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 2 (nav local duplicado; contraste AA de `label-mono`/`×` do terminal em `text-muted`) | 2 |
-| `/previsao` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 1 (contraste AA de zeros/eyebrows em `text-muted`) | 1 |
-| `/salario` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 1 (contraste AA de metadados/histórico em `text-muted`) | 1 |
-| `/contas` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 3 (overflow 413px em 390px; nav local duplicado; contraste AA de `text-muted`/`label-mono`/`×`) | 3 |
-| `/importar` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 2 (nav local duplicado; contraste AA de `text-muted`/`label-mono`) | 2 |
-| `/config` | ok · sem overflow · 0 cor fora dos tokens · contraste ok · alvos ≥44px | ok · idem | 5 (overflow 519px em 390px no grid do MCP docs; selects 41px < 44px; `summary` "exemplo curl" 16px; contraste AA de `text-muted`; `×` do terminal) | 5 |
+O tema Matrix (verde neon `#39ff7a` / preto `#000000`) foi substituído pelo
+**carbon**, o default do kit (`~/sdd-ai-stack/themes/carbon/tokens.css`) e do
+portfólio (`~/marcelinosandroni.github.io/src/app/globals.css` →
+`[data-theme="carbon"]`). Nada do Matrix restou no código nem nos prints.
 
-**Achados corrigidos: 16 · pendentes: 0**
+| O que | Onde | Estado |
+|---|---|---|
+| Tokens carbon (verbatim do kit: `#0a0d12` base, `#11151c` raised, `#f4f1ea` texto, `#94a3b8` secundário, `#7d8ba0` muted, `#baf336` lime, `#45dfa4` mint, `#93c5fd` slate blue, `#1e2633`/`#2d384b` bordas, fontes Manrope + JetBrains Mono + Playfair Display) | `src/app/theme.css` | ok |
+| `<html data-theme="carbon">`, `viewport.themeColor = "#0a0d12"`, Playfair carregada | `src/app/layout.tsx` | ok |
+| `THEME_IDS = ["carbon"]`, `DEFAULT_THEME = "carbon"` | `src/shared/lib/theme.ts` | ok |
+| Glows/`rgba` do lime, glifo do date picker (`%2394a3b8`), comentários | `src/app/globals.css`, `src/shared/ui/terminal/matrix-terminal.css`, `src/shared/ui/signature/matrix-rain.css`, `src/shared/ui/button.tsx` | ok |
+| Ícone/manifest/OG/core tokens | `src/app/icon.svg`, `public/*.png` (regenerados do SVG), `src/app/manifest.ts`, `src/app/opengraph-image.tsx` | ok |
+| Docs e testes | `SDD/DESIGN.md §2/§7`, `SDD/APP.md`, `SDD/APP-STACK.md`, `SDD/ARCHITECTURE.md`, `README.md`, `tests/unit/theme-tokens.test.ts`, `src/shared/lib/theme.test.ts`, `tests/e2e/routes.spec.ts`, `tests/e2e/dashboard.spec.ts` | ok |
 
-## Correções aplicadas
+`tests/unit/theme-tokens.test.ts` agora: fixa os valores do master carbon,
+compara `[data-theme="carbon"]` com `@theme static` token a token, exige as
+três famílias, e **falha se qualquer hex matrix/phosphor** (19 literais) voltar
+a `src/`, ou se um hex carbon aparecer fora de `theme.css` / `manifest.ts` /
+`opengraph-image.tsx` / `icon.svg` / `layout.tsx` / `globals.css`.
 
-1. **Header único com todas as rotas** — `src/components/app-header.tsx` passou a
-   listar Dashboard, Lançamentos, Previsão, Salário, Contas, Importar, Config e
-   Sair, com `aria-current="page"` via prop `current`. Os três headers locais
-   duplicados (`lancamentos`, `importar`, `contas` → `_components/app-nav.tsx`)
-   foram removidos e essas telas usam `AppHeader`.
-2. **Overflow do header em 390px (~7px, TASK-5.1)** — a nav agora vive num
-   scroller horizontal (`flex min-w-0 flex-1 overflow-x-auto`, inner `w-max
-   ml-auto`) com a máscara `.nav-scroller` (fade nas bordas, scrollbar oculta);
-   marca e botão Sair ficam `shrink-0`. Nenhum item empurra o documento.
-3. **Overflow de `/contas` em 390px** — o `<p>` "soma fora do caixa …" tinha
-   `whitespace-nowrap` (368px em card de ~302px). Removido o nowrap; o texto
-   quebra em linha.
-4. **Overflow de `/config` em 390px** — os dois filhos do grid de exemplos
-   `tools/list` / `tools/call` em `mcp-docs.tsx` ganharam `min-w-0`; o `<pre>`
-   já tem `overflow-x-auto` e agora rola dentro do card em vez de esticar o
-   documento (a tabela de tokens também já vive em wrapper `overflow-x-auto`).
-5. **Alvos < 44px** — `.field` ganhou `min-height: 2.75rem` (inputs/selects de
-   `/config` tinham 41px); o `<summary>` "exemplo curl" recebeu `tap-target`.
-6. **Contraste AA** — `--color-text-muted` (#1f8040) dá 4.07:1 sobre
-   `#030705` e 4.22:1 sobre `#000`, abaixo de 4.5:1 para texto pequeno. Os
-   tokens do tema não foram alterados (paleta canônica do portfólio, travada em
-   `tests/unit/theme-tokens.test.ts`); `.label-mono`, os usos de
-   `text-text-muted` no app e os botões `×` do terminal passaram a usar
-   `--color-text-secondary` (#2fbf60, ~8.5:1). Placeholders seguem `text-muted`
-   (decorativos).
+### Resultado por tela (carbon)
 
-## Checklist programático (0 violações em 14/14 capturas)
+| Página | 390 | 1440 | achados |
+|---|---|---|---|
+| `/` (dashboard) | ok · sem overflow · 0 cor fora da rampa · contraste ok · alvos ≥44px | ok · idem | 0 |
+| `/lancamentos` | ok · idem | ok · idem | 0 |
+| `/previsao` | ok · idem | ok · idem | 0 |
+| `/salario` | ok · idem | ok · idem | 0 |
+| `/contas` | ok · idem | ok · idem | 0 |
+| `/importar` | ok · idem | ok · idem | 0 |
+| `/config` | ok · idem | ok · idem | 0 |
+
+**14/14 capturas · achados duros: 0 · pendentes: 0.**
+
+### Checklist programático (0 violações em 14/14 capturas)
 
 - `document.scrollWidth <= window.innerWidth` — sem overflow horizontal.
 - Varredura de `getComputedStyle` em `color`, `background*`, `border*`,
-  `outlineColor`, `fill`, `stroke`: nenhum `rgb` com canal azul dominante
-  (`b > r+40 && b > g+40`, nem `b > g+4`) e nenhum cinza fora da rampa.
+  `outlineColor`, `fill`, `stroke`: **nenhum rgb da paleta Matrix/phosphor**
+  (comparação exata contra os 19 hexes antigos) e **nenhum sinal neon-green**
+  (`g - r >= 80 && g - b >= 62 && g >= 100`). O lime carbon (`#baf336`,
+  `g-r=57`) e o mint (`#45dfa4`, `g-b=59`) ficam abaixo dos dois limiares por
+  construção — então um acerto é resíduo do tema antigo, não falso positivo.
+  `neutralAdvisories` fica em 0 e é só aviso.
 - Contraste WCAG AA (4.5:1 texto normal, 3:1 texto grande) por folha de texto
-  visível, com background efetivo composto.
+  visível, com background efetivo composto — `0` achados (o muted `#7d8ba0`
+  dá 5.5:1 sobre `#0a0d12`).
 - Alvos interativos (`a`, `button`, `summary`, `input`, `select`, `textarea`)
-  ≥ 44px em 390px (e também em 1440px).
+  ≥ 44px em 390px e 1440px.
 - Zero erros de console / respostas ≥400.
-- Auditoria de pixels dos 14 PNGs, dentro do próprio `scripts/visual-qa.mjs`
-  (`pixelAudit`, decodifica o PNG em Node sem dependência externa): 0 pixels
-  brancos (`min >= 240`), 0 azul-dominantes (`b > g+4`) e 0 cinzas neutros
-  (`spread <= 8 && max > 16 && b >= g-1`). O critério de neutro deixa passar os
-  blends escuros de `error` sobre fundo (ex.: chip `revogado`, `(18,17,12)`),
-  porque nesses o canal azul é o menor — são misturas de tokens, não cinza.
+- Auditoria de pixels dos 14 PNGs dentro do próprio `scripts/visual-qa.mjs`
+  (`pixelAudit`, decodifica o PNG em Node sem dependência externa):
+  `white=0` (`min >= 240`), `black=0` (`(0,0,0)` puro — o chão do Matrix) e
+  `neon=0` (o predicado neon-green acima, que pega `#39ff7a`, `#2fbf60`,
+  `#1f8040`…). Em todas as 14 capturas: `px(white=0,black=0,neon=0)`.
+- Cheque visual dos prints (visão): fundo slate `#0a0d12`/`#11151c`, texto
+  warm off-white `#f4f1ea`, secundário `#94a3b8`, lime `#baf336` só em
+  destaque/CTA/gráfico, erro rosado `#ffb4ab`; **nenhum verde neon** e nenhum
+  preto puro.
 
-## Evidências
+## Evidências (carbon)
 
 - Prints: `/home/ec2-user/.hermes/shared/prints/mimoney-<rota>-<390|1440>.png`
   (14 arquivos; `/` usa o nome `dashboard`; full-page) e cópia versionada em
@@ -73,108 +75,79 @@ por `scripts/visual-qa.mjs` contra o build de produção (`next start`).
   viewport, contagens de cor/contraste/alvos, `pixelAudit` e erros de console).
 - Reprodução: `pnpm build && npx next start -p 3100 &`,
   `node scripts/visual-qa.mjs http://localhost:3100` e, por fim,
-  `npx biome check --write docs/evidence/visual-qa/report.json` (o formatter do
-  repo compacta os arrays do JSON gerado).
-- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` — exit 0.
+  `npx biome check --write docs/evidence/visual-qa/report.json`.
+- Sonda de tema em `/login`: `data-theme="carbon"`, `body` fundo
+  `rgb(10,13,18)`, cor `rgb(244,241,234)`, `meta[name=theme-color]` `#0a0d12`,
+  Manrope + JetBrains Mono carregadas, `h1` peso 800 32px.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` — exit 0;
+  `node scripts/visual-qa.mjs http://localhost:3100` — exit 0,
+  `Total hard findings: 0`.
 
-## Rodada de restyle Matrix (comparação com o portfólio)
+---
 
-Comparação feita entre prints do app (`mimoney-*`), o portfólio real
-(`marcelinosandroni.com` com `msd:theme:v1=matrix`; prints
-`portfolio-home-1440.png`, `portfolio-resume-1440.png`, `portfolio-home-390.png`)
-e `SDD/DESIGN.md`.
+## Histórico — rodadas anteriores (tema Matrix, TASK-7.1 e restyle)
 
-Divergências encontradas e corrigidas:
+> As seções abaixo registram as rodadas de QA feitas quando o app ainda usava a
+> paleta Matrix. Os números de cor (`#39ff7a`, `#2fbf60`, `#1f8040`,
+> `#000000`) são **históricos** e não descrevem mais o app após a migração para
+> carbon. Os prints das rodadas antigas foram substituídos pelos 14 atuais.
 
-1. **Wordmark divergente** — app usava `>_ MiMoney` em mono; portfólio usa marca
-   sans extrabold com ponto neon (`MSD.`). Virou `MiMoney.` extrabold com ponto
-   em `text-primary` no app header, site header e footer.
-2. **Sem estado ativo na navegação** — 8 links mono planos sem indicador. Agora
-   a rota ativa tem texto `text-text-primary` e underline neon; nav em mono
-   uppercase `0.08em`, rolável em 390px.
-3. **Header sem ritmo de portfólio** — altura/padding/border alinhados ao header
-   sticky do portfólio (`1px border-border-subtle`, container 1240px, 68px).
-4. **Hero sem hierarquia de display** — `label-mono` + `h1 text-headline-lg`
-   virou `kicker` com status dot + `display-hero-mobile`/`display-hero-lg`
-   extrabold + subtítulo `text-body-lg text-text-secondary`, em todas as telas
-   (dashboard, lançamentos, previsão, salário, contas, importar, config, login e
-   landing).
-5. **Ritmo vertical curto** — páginas em `py-10 lg:py-14` e grids em `mt-4/8
-   gap-4` passaram a `py-12 lg:py-20`, blocos `mt-10 gap-6` (grade 8pt do SDD).
-6. **Cards sem padrão único** — `.card` unificado: `bg-surface-raised`,
-   `border border-border-subtle`, `rounded-xl`, `p-5 lg:p-6`; títulos de seção
-   `label-mono` + `h2 text-headline-sm mt-2`; notas `mt-5 text-body-sm`.
-7. **Valores monetários em mono** — números usavam `font-mono`; agora usam
-   Manrope `font-semibold tabular-nums` (mono fica restrito a labels, datas de
-   tabela e colunas técnicas), igual ao portfólio.
-8. **Tabelas sem linguagem comum** — `transactions-table`, `forecast-table`,
-   `payroll-history`, `tokens-panel` e `batch-history` usam `.data-table`
-   (thead mono uppercase, linhas `border-border-subtle`, sem zebra), wrappers
-   `overflow-x-auto` e `min-w-[…]` no mobile.
-9. **Bordas/cantos inconsistentes** — `rounded-sm` em avisos, chips e skeletons
-   virou `rounded-lg`/`rounded-xl`; `rounded-md` de cartões internos virou
-   `rounded-xl`; badges `rounded` com `px-2.5 py-1` e tracking `0.08em`.
-10. **Botões fora dos tokens de portfólio** — primário `rounded-lg`, semibold,
-    glow neon discreto (`shadow 0 10px 30px -12px rgba(57,255,122,.45)`);
-    secundário `surface-overlay` + border, `hover:border-text-secondary`;
-    `active:scale-[0.98]`.
-11. **Gráficos reescritos** — série diária em barras CSS com entradas
-    `text-primary` e saídas `text-error`; categorias com trilha
-    `surface-container-high` e share clampado 2–100%; waterfall com barras
-    `rounded`, trilha `surface-container-high` e valores semânticos.
-12. **Lista de contas e cartões** — linhas `py-4` com descrição `text-body-md
-    font-medium`, metadados em `label-mono`, valores tabulares; cartões VA/POD
-    em linhas com badge outline e total separado por `border-border-prominent`.
-13. **Empty states e erros** — kicker "nada aqui" no lugar de "Empty";
-    caixas de erro/aviso com `rounded-lg px-4 py-3 mt-5`; estado vazio com
-    `rounded-xl border-dashed px-6 py-12`.
-14. **Fundo/azul/branco** — nenhum azul ou cinza neutro no DOM; a auditoria de
-    pixels do PNG achou o glifo branco nativo do calendário (ver passe final
-    abaixo), já corrigido — 0 achados nas 14 capturas.
+### Resultado por tela (TASK-7.1, Matrix)
 
-Após o restyle: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` e
-`node scripts/visual-qa.mjs` — todos exit 0.
+| Página | 390 | 1440 | achados | corrigidos |
+|---|---|---|---|---|
+| `/` (dashboard) | ok | ok | 2 (header sem `/config` e demais rotas; overflow ~7px do header em 390px) | 2 |
+| `/lancamentos` | ok | ok | 2 (nav local duplicado; contraste AA de `label-mono`/`×` em `text-muted`) | 2 |
+| `/previsao` | ok | ok | 1 (contraste AA de zeros/eyebrows em `text-muted`) | 1 |
+| `/salario` | ok | ok | 1 (contraste AA de metadados/histórico em `text-muted`) | 1 |
+| `/contas` | ok | ok | 3 (overflow 413px em 390px; nav local duplicado; contraste AA) | 3 |
+| `/importar` | ok | ok | 2 (nav local duplicado; contraste AA) | 2 |
+| `/config` | ok | ok | 5 (overflow 519px no grid do MCP docs; selects 41px; `summary` 16px; contraste AA; `×` do terminal) | 5 |
 
-## Passe final — auditoria de pixels do PNG (TASK-7.1)
+**Achados corrigidos: 16 · pendentes: 0**
 
-O sweep de DOM (`getComputedStyle`) não vê glifos pintados pela UA. Rodando a
-auditoria de pixels nos prints do restyle, sobraram 3 ícones nativos de
-calendário **brancos** (`#ffffff`) nos campos `input[type="date"]`
-(`/lancamentos`, filtros de/até + data do lançamento) e `input[type="month"]`
-(`/salario`, competência):
+### Correções aplicadas (TASK-7.1 / restyle)
 
-| Captura | brancos | cinzas neutros | achados duros |
-|---|---|---|---|
-| `/lancamentos` 390 e 1440 | 78 | 96 | 174 cada |
-| `/salario` 390 e 1440 | 26 | 32 | 58 cada |
-| demais 10 capturas | 0 | 0 | 0 |
-| **total** | **208** | **256** | **464** |
+1. **Header único com todas as rotas** — `src/components/app-header.tsx` lista
+   Dashboard, Lançamentos, Previsão, Salário, Contas, Importar, Config e Sair,
+   com `aria-current="page"` via prop `current`. Headers locais duplicados
+   removidos.
+2. **Overflow do header em 390px** — nav em scroller horizontal
+   (`flex min-w-0 flex-1 overflow-x-auto`, inner `w-max ml-auto`) com máscara
+   `.nav-scroller`; marca e botão Sair `shrink-0`.
+3. **Overflow de `/contas` em 390px** — removido `whitespace-nowrap` do `<p>`
+   "soma fora do caixa".
+4. **Overflow de `/config` em 390px** — filhos do grid de exemplos
+   `tools/list`/`tools/call` ganharam `min-w-0`.
+5. **Alvos < 44px** — `.field` com `min-height: 2.75rem`; `<summary>` com
+   `tap-target`.
+6. **Contraste AA** — usos de `text-muted` em texto pequeno passaram a
+   `text-secondary`; placeholders seguem `text-muted`.
+7. **Wordmark** — `MiMoney.` em Manrope extrabold com ponto em `text-primary`.
+8. **Nav com estado ativo** — rota ativa em `text-text-primary` + underline.
+9. **Header com ritmo de portfólio** — sticky, `1px border-border-subtle`,
+   container 1240px, 68px.
+10. **Hero com hierarquia de display** — kicker com status dot +
+    `display-hero-mobile`/`display-hero-lg` + subtítulo `text-body-lg
+    text-text-secondary`.
+11. **Ritmo vertical** — `py-12 lg:py-20`, blocos `mt-10 gap-6` (grade 8pt).
+12. **Cards unificados** — `.card` com `bg-surface-raised`,
+    `border-border-subtle`, `rounded-xl`, `p-5 lg:p-6`.
+13. **Valores monetários** — Manrope `font-semibold tabular-nums` (mono só em
+    labels/datas/colunas técnicas).
+14. **Tabelas** — `.data-table` com wrapper `overflow-x-auto`.
+15. **Botões** — primário `rounded-lg`, semibold, glow discreto do accent;
+    secundário `surface-overlay` + border; `active:scale-[0.98]`.
+16. **Gráficos** — barras CSS em `text-primary` (entradas) e `text-error`
+    (saídas).
+17. **Calendário nativo** — o glifo UA branco foi trocado por SVG inline com a
+    cor de `--color-text-secondary` (hoje `%2394a3b8`) no `globals.css`.
 
+### Passe final de pixels (TASK-7.1, Matrix)
+
+O sweep de DOM não vê glifos pintados pela UA: sobraram 3 ícones nativos de
+calendário brancos nos campos `input[type="date"]`/`[type="month"]`.
 `color-scheme: dark` não recolore o `::-webkit-calendar-picker-indicator` no
-Chromium — o glifo continua branco. **Correção** em `src/app/globals.css`
-(camada de app, tokens intactos): o pseudo-elemento recebe um SVG calendário
-inline com `stroke='%232fbf60'` (`--color-text-secondary`, 14×14, fundo
-transparente); o alvo de clique e o comportamento de teclado nativos ficam
-iguais. Sobraram zero pixels brancos/neutros na área do ícone.
-
-Para não repetir o furo: `scripts/visual-qa.mjs` agora roda `pixelAudit` em
-cada PNG (decoder PNG 8-bit RGB/RGBA em Node com `node:zlib`, sem dependência
-nova) e soma brancos + azul-dominantes + cinzas neutros aos achados duros,
-saindo 1 se houver qualquer um. Regressão comprovada: contra o build anterior
-à correção o script saiu **1** com `Total hard findings: 464`; contra o build
-corrigido sai **0**.
-
-Passe final (HEAD `3c3023a` + esta correção), build de produção em `:3100`:
-
-- `node scripts/visual-qa.mjs http://localhost:3100` → exit 0,
-  `Total hard findings: 0`; 14/14 capturas com `overflow=false`, `blue=0`,
-  `neutral=0`, `contrast=0`, `smallTargets=0`, `px(white=0,blue=0,neutral=0)`,
-  `console=0`.
-- Auditoria independente em Python/PIL dos 14 PNGs: `white=0, blue=0,
-  neutral=0` em todas.
-- Sonda de tema em `/`: `body` fundo `rgb(0,0,0)`, cor `rgb(57,255,122)`,
-  Manrope carregada (JetBrains Mono também), `h1` peso 800 38px, header 1px
-  `rgb(10,26,14)`, wordmark `MiMoney.`, 7 rotas na nav com `aria-current="page"`
-  em `Dashboard`.
-- `pnpm lint`, `pnpm typecheck`, `pnpm build` exit 0; `pnpm test` 485 passed /
-  23 skipped (6 arquivos skipped, 34/40 passed).
+Chromium; o pseudo-elemento passou a receber um SVG calendário inline. Para não
+repetir o furo, `scripts/visual-qa.mjs` roda `pixelAudit` em cada PNG e soma os
+pixels fora da rampa aos achados duros (exit 1 se houver qualquer um).

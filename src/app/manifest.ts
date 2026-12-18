@@ -6,11 +6,11 @@ import type { MetadataRoute } from "next";
  * Colours are literals here, not tokens — the one place that is correct. A
  * manifest is JSON fetched by the operating system, which evaluates no CSS, so
  * `var(--color-surface-base)` would arrive as the literal string. The values
- * mirror `src/app/theme.css` (Matrix: black ground) on purpose: `theme_color`
+ * mirror `src/app/theme.css` (carbon: obsidian slate ground) on purpose: `theme_color`
  * and `background_color` are what the OS paints around the app before any CSS
  * loads, so a divergence is a splash screen that lies about the app behind it.
  */
-const SURFACE_BASE = "#000000";
+const SURFACE_BASE = "#0a0d12";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

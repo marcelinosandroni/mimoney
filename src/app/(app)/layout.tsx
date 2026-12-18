@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * The app shell for routes inside `(app)` — dark only, Matrix tokens. The
+ * The app shell for routes inside `(app)` — dark only, carbon tokens. The
  * header is shared with the owner view of `/` (`src/app/page.tsx`).
  */
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {

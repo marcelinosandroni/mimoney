@@ -1,7 +1,7 @@
 # 🚀 MiMoney
 
 > **Focus:** personal finance control for one owner, replacing spreadsheets in
-> `/home/ec2-user/financeiro`. Single-user, pt-BR UI, **Matrix** theme (dark-only).
+> `/home/ec2-user/financeiro`. Single-user, pt-BR UI, **carbon** theme (the kit/portfolio default, dark-only).
 > Every capability is exposed both as a web app and as an **MCP server** over the
 > same domain layer.
 
@@ -21,14 +21,14 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
 | [🐘 stacks/supabase.md](./stacks/supabase.md) | Supabase, migrations, RLS, auth |
 | [🗄️ stacks/database.md](./stacks/database.md) | Database access rules |
 | [🗣 stacks/language.md](./stacks/language.md) | Output language — **English by default** |
-| [🎨 DESIGN.md](./DESIGN.md) | Design system (Matrix tokens, typography, components) |
+| [🎨 DESIGN.md](./DESIGN.md) | Design system (carbon tokens, typography, components) |
 | [🏗️ ARCHITECTURE.md](./ARCHITECTURE.md) | Global architecture (slices, domain, MCP) |
 | [🧱 stacks/](./stacks/README.md) | TypeScript, Tailwind, shadcn, tests, Git, CI |
 
 ## 🛠️ Main Stack
 
 - **App (fullstack):** Next.js 16 (App Router, Server Actions, Route Handlers) — **v1.0.0** (all phases 0–7 closed)
-- **UI:** React 19.2 + Tailwind v4 + shadcn/ui, Matrix theme
+- **UI:** React 19.2 + Tailwind v4 + shadcn/ui, carbon theme (kit default; matrix/phosphor exist only as alternatives in the kit)
 - **Data + Auth:** Supabase (Postgres, Auth magic link, RLS in every table)
 - **Validation:** Zod (shared input/output schemas)
 - **Tests:** Vitest (unit/integration) + Playwright (E2E)

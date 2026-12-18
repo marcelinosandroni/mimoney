@@ -51,7 +51,7 @@
   line-height: 1.02;
   letter-spacing: 0;
   color: var(--color-primary);
-  /* A faint bloom over the whole layer: phosphor without an image filter,
+  /* A faint bloom over the whole layer: glow without an image filter,
      which would cost a compositing layer per mount. */
   text-shadow: 0 0 6px color-mix(in oklab, var(--color-primary) 45%, transparent);
 }
@@ -91,7 +91,7 @@
    rather than as two different pieces of text stacked. */
 .matrix-rain__head {
   display: block;
-  color: var(--color-tertiary);
+  color: color-mix(in oklab, var(--color-primary) 30%, #ffffff);
   text-shadow: 0 0 8px var(--color-primary);
 }
 

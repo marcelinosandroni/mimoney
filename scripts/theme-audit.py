@@ -4,16 +4,15 @@
 Usage: python3 scripts/theme-audit.py [outDir]
 
 Reads <outDir>/screenshots/*.png (written by scripts/theme-qa.mjs) and flags
-any pixel that cannot come from the Matrix ramp (theme.css):
+any pixel that cannot come from the carbon ramp (theme.css):
 
-  * blue-dominant: b > g + 4  — the ramp is black + green + error red
-  * light neutral: greys > 16 that are near-neutral (spread <= 8) — the old
-    scaffold's grey chrome; the only allowed neutral is black / black-alpha
   * white-ish:    min(r,g,b) >= 240
+  * pure black:   (0,0,0) — the old matrix ground
+  * neon green:   g - r >= 80 and g - b >= 62 and g >= 100 — the old phosphor
+    signal; carbon's lime (#baf336, g-r=57) and mint (#45dfa4, g-b=59) stay
+    under both thresholds
 
-Anti-aliased edges between two ramp colours are fine: a blend of #39ff7a and
-#000000 keeps g as the leading channel, and a blend of the error red and black
-keeps r leading. Writes <outDir>/pixel-audit.json and exits 1 on any violation.
+Writes <outDir>/pixel-audit.json and exits 1 on any violation.
 """
 from __future__ import annotations
 
@@ -27,19 +26,22 @@ from PIL import Image
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/evidence/run-task-0.4")
 
 TOKEN_HEX = [
-    "#000000", "#030705", "#060d08", "#0a140c", "#0f1d12", "#0d1a10",
-    "#0a1a0e", "#123d1c", "#1f8040", "#2fbf60", "#39ff7a", "#4dffa0",
-    "#0a7a2c", "#0b6b28", "#001a08", "#00120a", "#b6ffcd", "#c6ffdb",
-    "#ff6b6b", "#2b0000",
+    "#111319", "#0a0d12", "#11151c", "#181e27", "#191c21", "#1d2025",
+    "#272a30", "#32353b", "#36393f", "#e1e2ea", "#f4f1ea", "#94a3b8",
+    "#7d8ba0", "#1e2633", "#2d384b", "#8d937b", "#434935", "#baf336",
+    "#a1d811", "#253600", "#45dfa4", "#34d399", "#003825", "#00bd85",
+    "#00452e", "#93c5fd", "#003257", "#cce2ff", "#306698", "#ffb4ab",
+    "#690005", "#93000a", "#ffdad6",
 ]
 
 
 def verdict(r: int, g: int, b: int) -> str | None:
-    if b > g + 4:
-        return "blue-dominant"
-    lo, hi = min(r, g, b), max(r, g, b)
-    if hi - lo <= 8 and hi > 16:
-        return "off-palette-neutral"
+    if min(r, g, b) >= 240:
+        return "white-ish"
+    if r == 0 and g == 0 and b == 0:
+        return "pure-black"
+    if g - r >= 80 and g - b >= 62 and g >= 100:
+        return "neon-green"
     return None
 
 

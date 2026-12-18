@@ -1,6 +1,6 @@
 {
   "baseUrl": "http://localhost:3100",
-  "generatedAt": "2026-12-18T14:43:13.734Z",
+  "generatedAt": "2026-12-18T15:37:13.670Z",
   "routes": [
     {
       "route": "/",
@@ -20,15 +20,15 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 354,
+      "smallText": [],
+      "elements": 353,
       "pixelAudit": {
         "width": 390,
         "height": 3558,
         "pixels": 1387620,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -52,14 +52,14 @@
       "smallTargets": [],
       "smallTargetsCount": 0,
       "smallText": ["P.kicker 11px", "SPAN.matrix-notice__label 11px"],
-      "elements": 1654,
+      "elements": 1658,
       "pixelAudit": {
         "width": 390,
         "height": 10317,
         "pixels": 4023630,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -90,14 +90,14 @@
         "TH.text-right 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 287,
+      "elements": 291,
       "pixelAudit": {
         "width": 390,
         "height": 3669,
         "pixels": 1430910,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -131,14 +131,14 @@
         "TH.pr-3 text-right 11px",
         "TH.text-right 11px"
       ],
-      "elements": 178,
+      "elements": 182,
       "pixelAudit": {
         "width": 390,
         "height": 2164,
         "pixels": 843960,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -377,14 +377,14 @@
         "SPAN. 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 1868,
+      "elements": 1872,
       "pixelAudit": {
         "width": 390,
         "height": 12593,
         "pixels": 4911270,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -408,14 +408,14 @@
       "smallTargets": [],
       "smallTargetsCount": 0,
       "smallText": ["P.kicker 11px"],
-      "elements": 276,
+      "elements": 280,
       "pixelAudit": {
         "width": 390,
         "height": 2138,
         "pixels": 833820,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -445,16 +445,17 @@
         "TH.pr-3 11px",
         "TH.pr-3 11px",
         "TH.pr-3 11px",
-        "TH. 11px"
+        "TH. 11px",
+        "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 931,
+      "elements": 960,
       "pixelAudit": {
         "width": 390,
-        "height": 11731,
-        "pixels": 4575090,
+        "height": 11885,
+        "pixels": 4635150,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -478,14 +479,14 @@
       "smallTargets": [],
       "smallTargetsCount": 0,
       "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 354,
+      "elements": 358,
       "pixelAudit": {
         "width": 1440,
         "height": 2094,
         "pixels": 3015360,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -519,14 +520,14 @@
         "TH.text-right 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 1654,
+      "elements": 1658,
       "pixelAudit": {
         "width": 1440,
         "height": 3852,
         "pixels": 5546880,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -554,16 +555,17 @@
         "TH.pr-3 11px",
         "TH.pr-3 text-right 11px",
         "TH.pr-3 text-right 11px",
-        "TH.text-right 11px"
+        "TH.text-right 11px",
+        "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 282,
+      "elements": 291,
       "pixelAudit": {
         "width": 1440,
         "height": 2195,
         "pixels": 3160800,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -597,14 +599,14 @@
         "TH.pr-3 text-right 11px",
         "TH.text-right 11px"
       ],
-      "elements": 178,
+      "elements": 182,
       "pixelAudit": {
         "width": 1440,
         "height": 1254,
         "pixels": 1805760,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -843,14 +845,14 @@
         "SPAN. 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 1868,
+      "elements": 1872,
       "pixelAudit": {
         "width": 1440,
         "height": 6836,
         "pixels": 9843840,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -883,14 +885,14 @@
         "TH.pr-3 text-right 11px",
         "TH.text-right 11px"
       ],
-      "elements": 276,
+      "elements": 280,
       "pixelAudit": {
         "width": 1440,
         "height": 1473,
         "pixels": 2121120,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []
@@ -923,14 +925,14 @@
         "TH. 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 936,
+      "elements": 960,
       "pixelAudit": {
         "width": 1440,
-        "height": 5910,
-        "pixels": 8510400,
+        "height": 6020,
+        "pixels": 8668800,
         "white": 0,
-        "blue": 0,
-        "neutral": 0
+        "black": 0,
+        "neon": 0
       },
       "consoleErrors": [],
       "badResponses": []

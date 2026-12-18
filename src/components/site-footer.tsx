@@ -28,7 +28,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container-grid mt-8">
-        <p className="label-mono">MiMoney · dark only · tema Matrix</p>
+        <p className="label-mono">MiMoney · dark only · tema Carbon</p>
       </div>
     </footer>
   );
