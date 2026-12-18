@@ -68,7 +68,7 @@ export function OutsideCashPanelView({ panel }: { panel: OutsideCashPanel }) {
                     </span>
                   </div>
                   <p className="mt-1 text-body-sm text-text-secondary">{item.detail}</p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] leading-4 text-text-muted">
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] leading-4 text-text-secondary">
                     <span>
                       {item.source === "plano"
                         ? "fonte: plano §3.8"

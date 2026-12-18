@@ -16,7 +16,9 @@ export default function LancamentosError({
         verifique a conexão com o Supabase.
       </p>
       {error.digest ? (
-        <p className="mt-2 font-mono text-body-sm text-text-muted">ref: {error.digest}</p>
+        <p className="mt-2 font-mono text-body-sm text-text-secondary">
+          ref: {error.digest}
+        </p>
       ) : null}
       <button
         type="button"

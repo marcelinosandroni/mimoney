@@ -26,7 +26,7 @@ function ToolCard({ tool }: { tool: McpDocTool }) {
       </div>
       <p className="mt-2 text-body-sm text-text-secondary">{tool.description}</p>
       <details className="mt-2">
-        <summary className="label-mono cursor-pointer select-none hover:text-primary">
+        <summary className="label-mono tap-target cursor-pointer select-none hover:text-primary">
           exemplo curl
         </summary>
         <pre className={CODE_BLOCK}>
@@ -73,13 +73,13 @@ export function McpDocs() {
       </p>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <h3 className="label-mono">Listar as tools (tools/list)</h3>
           <pre className={CODE_BLOCK}>
             <code>{buildToolsListCurl()}</code>
           </pre>
         </div>
-        <div>
+        <div className="min-w-0">
           <h3 className="label-mono">Chamar uma tool (tools/call)</h3>
           <pre className={CODE_BLOCK}>
             <code>{buildToolCurl(MCP_DOCS_TOOLS[0] as McpDocTool)}</code>
@@ -87,7 +87,7 @@ export function McpDocs() {
         </div>
       </div>
 
-      <p className="mt-2 text-body-sm text-text-muted">
+      <p className="mt-2 text-body-sm text-text-secondary">
         Substitua <code className="font-mono">{MCP_TOKEN_PLACEHOLDER}</code> pelo token em
         claro mostrado na criação. O header{" "}
         <code className="font-mono">Accept: application/json, text/event-stream</code> é

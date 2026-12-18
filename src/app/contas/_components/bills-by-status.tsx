@@ -22,7 +22,7 @@ function BillRow({ bill, payOptions }: { bill: Bill; payOptions: BillPayOptions 
     <li className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
       <div className="min-w-0">
         <p className="text-body-sm text-text-primary">{bill.description}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] leading-4 text-text-muted">
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] leading-4 text-text-secondary">
           <span
             className={bill.kind === "pagar" ? "text-text-secondary" : "text-primary"}
           >
@@ -113,7 +113,7 @@ export function BillsByStatus({
               </h2>
               <p className="mt-1 text-body-sm text-text-secondary">{group.hint}</p>
             </div>
-            <p className="whitespace-nowrap font-mono text-body-sm text-text-primary">
+            <p className="font-mono text-body-sm text-text-primary">
               {group.outsideCash ? "soma fora do caixa " : "soma do grupo "}
               {formatCentsRange(group.minCents, group.maxCents)}
             </p>

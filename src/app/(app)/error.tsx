@@ -21,7 +21,9 @@ export default function ErrorPage({
         occurrence.
       </p>
       {error.digest ? (
-        <p className="mt-4 text-code-inline text-text-muted">digest: {error.digest}</p>
+        <p className="mt-4 text-code-inline text-text-secondary">
+          digest: {error.digest}
+        </p>
       ) : null}
       <Button type="button" onClick={reset} size="lg" className="mt-8">
         Try again

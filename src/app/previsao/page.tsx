@@ -35,7 +35,7 @@ async function PrevisaoGate() {
   const view = await getPrevisaoView();
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader current="/previsao" />
       <PrevisaoExplorer view={view} />
     </div>
   );

@@ -94,7 +94,7 @@ export function AccountsPanel({
                   <div className="flex flex-wrap items-center gap-2 lg:col-span-2 lg:pb-2">
                     <span className="chip chip-active">{kindLabel(account.kind)}</span>
                     {hint ? (
-                      <span className="font-mono text-body-sm text-text-muted">
+                      <span className="font-mono text-body-sm text-text-secondary">
                         {hint}
                       </span>
                     ) : null}

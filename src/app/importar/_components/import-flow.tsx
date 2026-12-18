@@ -101,7 +101,7 @@ function SampleTable({ rows }: { rows: PreviewRow[] }) {
                 key={`${row.sourceRow}-${row.status}`}
                 className="border-b border-border-subtle"
               >
-                <td className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm text-text-muted">
+                <td className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm text-text-secondary">
                   {row.sourceRow}
                 </td>
                 <td className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm text-text-secondary">

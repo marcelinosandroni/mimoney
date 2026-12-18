@@ -40,7 +40,7 @@ export default function SalarioPage({ searchParams }: SalarioPageProps) {
 function SalarioFallback() {
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader current="/salario" />
       <main
         className="container-grid py-10 lg:py-14"
         aria-busy="true"
@@ -65,7 +65,7 @@ async function SalarioGate({ searchParams }: SalarioPageProps) {
 
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader current="/salario" />
       <main className="container-grid py-10 lg:py-14">
         <p className="label-mono flex items-center gap-2">
           <span className="status-dot" />

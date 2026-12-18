@@ -92,7 +92,7 @@ export function PayrollHistory({ runs }: { runs: PayrollRunRow[] }) {
                   <td className="whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm text-primary">
                     {formatCents(run.netCents)}
                   </td>
-                  <td className="whitespace-nowrap py-2 text-right font-mono text-body-sm text-text-muted">
+                  <td className="whitespace-nowrap py-2 text-right font-mono text-body-sm text-text-secondary">
                     {formatIsoDate(run.createdAt.slice(0, 10))}
                   </td>
                 </tr>

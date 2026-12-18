@@ -1,0 +1,382 @@
+#!/usr/bin/env node
+/**
+ * Visual QA — authenticated 390x844 / 1440x900 sweep across every screen.
+ *
+ * Usage:
+ *   node scripts/visual-qa.mjs [baseUrl] [printsDir]
+ *
+ * Signs in with a real Supabase magic link (admin.generateLink + /auth/callback,
+ * same path as tests/e2e/dashboard.spec.ts — no forged cookie), then for each
+ * route x viewport:
+ *   - writes a full-page screenshot to <printsDir>/mimoney-<route>-<width>.png
+ *   - asserts no horizontal overflow (scrollWidth <= innerWidth)
+ *   - audits every computed colour: no blue-dominant rgb (b > r+40 && b > g+40),
+ *     no off-palette neutral grey outside the Matrix ramp
+ *   - checks text contrast (WCAG AA) and, on mobile, that tap targets are >= 44px
+ * Writes docs/evidence/visual-qa/report.json and exits 1 on any hard violation.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { chromium } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+const ROOT = resolve(new URL("..", import.meta.url).pathname);
+const baseUrl = process.argv[2] ?? "http://localhost:3100";
+const printsDir = resolve(process.argv[3] ?? "/home/ec2-user/.hermes/shared/prints");
+const evidenceDir = resolve(ROOT, "docs/evidence/visual-qa");
+mkdirSync(printsDir, { recursive: true });
+mkdirSync(evidenceDir, { recursive: true });
+
+const ROUTES = [
+  { name: "dashboard", path: "/" },
+  { name: "lancamentos", path: "/lancamentos" },
+  { name: "previsao", path: "/previsao" },
+  { name: "salario", path: "/salario" },
+  { name: "contas", path: "/contas" },
+  { name: "importar", path: "/importar" },
+  { name: "config", path: "/config" },
+];
+const VIEWPORTS = [
+  { name: "mobile", width: 390, height: 844, mobile: true },
+  { name: "desktop", width: 1440, height: 900, mobile: false },
+];
+
+const TOKEN_HEX = [
+  "#000000",
+  "#030705",
+  "#060d08",
+  "#0a140c",
+  "#0f1d12",
+  "#0d1a10",
+  "#0a1a0e",
+  "#123d1c",
+  "#1f8040",
+  "#2fbf60",
+  "#39ff7a",
+  "#4dffa0",
+  "#0a7a2c",
+  "#0b6b28",
+  "#001a08",
+  "#00120a",
+  "#b6ffcd",
+  "#c6ffdb",
+  "#ff6b6b",
+  "#2b0000",
+];
+const TOKEN_RGB = new Set(
+  TOKEN_HEX.map((hex) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(",");
+  }),
+);
+
+function loadEnv() {
+  const file = join(ROOT, ".env.local");
+  if (!existsSync(file)) throw new Error("missing .env.local");
+  const values = new Map();
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m?.[1]) values.set(m[1], (m[2] ?? "").trim().replace(/^["']|["']$/g, ""));
+  }
+  return {
+    url: values.get("NEXT_PUBLIC_SUPABASE_URL"),
+    serviceKey: values.get("SUPABASE_SERVICE_ROLE_KEY"),
+    email: values.get("ALLOWED_EMAIL"),
+  };
+}
+
+const env = loadEnv();
+if (!env.url || !env.serviceKey || !env.email) throw new Error("incomplete .env.local");
+
+async function magicLinkHash() {
+  const admin = createClient(env.url, env.serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email: env.email,
+    options: { redirectTo: `${baseUrl}/auth/callback?next=%2F` },
+  });
+  if (error) throw error;
+  const hash = data?.properties?.hashed_token;
+  if (!hash) throw new Error("no hashed_token");
+  return hash;
+}
+
+const browser = await chromium.launch();
+const report = {
+  baseUrl,
+  generatedAt: new Date().toISOString(),
+  routes: [],
+  totalFindings: 0,
+};
+
+for (const vp of VIEWPORTS) {
+  const context = await browser.newContext({
+    viewport: { width: vp.width, height: vp.height },
+    deviceScaleFactor: 1,
+    colorScheme: "dark",
+    reducedMotion: "reduce",
+    hasTouch: vp.mobile,
+  });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const badResponses = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400) badResponses.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") {
+      const loc = m.location();
+      consoleErrors.push(`${m.text()} @ ${loc.url || "?"}`);
+    }
+  });
+  page.on("pageerror", (e) => consoleErrors.push(String(e)));
+
+  const hash = await magicLinkHash();
+  await page.goto(
+    `${baseUrl}/auth/callback?token_hash=${encodeURIComponent(hash)}&type=magiclink&next=%2F`,
+  );
+  await page.waitForLoadState("networkidle");
+  if (!/\/$/.test(new URL(page.url()).pathname)) {
+    throw new Error(`login failed, landed on ${page.url()}`);
+  }
+
+  for (const route of ROUTES) {
+    consoleErrors.length = 0;
+    badResponses.length = 0;
+    await page.goto(`${baseUrl}${route.path}`, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.waitForTimeout(300);
+
+    const shot = join(printsDir, `mimoney-${route.name}-${vp.width}.png`);
+    await page.screenshot({ path: shot, fullPage: true });
+
+    const audit = await page.evaluate(
+      ({ tokenRgbArr }) => {
+        const tokenSet = new Set(tokenRgbArr);
+        const parse = (value) => {
+          const m = /rgba?\(([^)]+)\)/.exec(value ?? "");
+          if (!m) return null;
+          const p = m[1]
+            .split(/[ ,/]+/)
+            .filter(Boolean)
+            .map(Number);
+          if (p.length < 3 || p.some(Number.isNaN)) return null;
+          return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const blend = (fg, bg) => ({
+          r: fg.r * fg.a + bg.r * (1 - fg.a),
+          g: fg.g * fg.a + bg.g * (1 - fg.a),
+          b: fg.b * fg.a + bg.b * (1 - fg.a),
+        });
+        const lum = ({ r, g, b }) => {
+          const f = (v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const ratio = (a, b) => {
+          const l1 = lum(a);
+          const l2 = lum(b);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const visible = (el) => {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          return (
+            r.width > 1 &&
+            r.height > 1 &&
+            cs.visibility !== "hidden" &&
+            cs.display !== "none"
+          );
+        };
+        const doc = document.documentElement;
+
+        const colorProps = [
+          "color",
+          "backgroundColor",
+          "borderTopColor",
+          "borderRightColor",
+          "borderBottomColor",
+          "borderLeftColor",
+          "outlineColor",
+          "fill",
+          "stroke",
+        ];
+
+        const blueViolations = new Map();
+        const neutralAdvisories = new Map();
+        const contrastFindings = [];
+        const smallTargets = [];
+        const smallText = [];
+
+        const effectiveBg = (el) => {
+          let acc = { r: 0, g: 0, b: 0 };
+          const chain = [];
+          let cur = el;
+          while (cur) {
+            chain.push(cur);
+            cur = cur.parentElement;
+          }
+          chain.reverse();
+          for (const node of chain) {
+            const c = parse(getComputedStyle(node).backgroundColor);
+            if (c && c.a > 0) acc = blend(c, acc);
+          }
+          return acc;
+        };
+
+        for (const el of document.querySelectorAll("*")) {
+          if (!visible(el)) continue;
+          const cs = getComputedStyle(el);
+          for (const prop of colorProps) {
+            const value = cs[prop];
+            if (!value || value === "none") continue;
+            for (const m of value.matchAll(/rgba?\([^)]+\)/g)) {
+              const c = parse(m[0]);
+              if (!c || c.a === 0) continue;
+              const key = `${c.r},${c.g},${c.b}`;
+              if (c.b > c.r + 40 && c.b > c.g + 40) {
+                const k = `${prop}|${key}`;
+                blueViolations.set(k, (blueViolations.get(k) ?? 0) + 1);
+              } else if (!tokenSet.has(key) && c.b > c.g + 4) {
+                const k = `${prop}|${key}`;
+                blueViolations.set(k, (blueViolations.get(k) ?? 0) + 1);
+              } else if (
+                !tokenSet.has(key) &&
+                Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) <= 6 &&
+                Math.min(c.r, c.g, c.b) > 16
+              ) {
+                const k = `${prop}|${key}`;
+                neutralAdvisories.set(k, (neutralAdvisories.get(k) ?? 0) + 1);
+              }
+            }
+          }
+
+          // Text: leaves with visible text
+          if (el.children.length === 0) {
+            const text = (el.textContent ?? "").trim();
+            if (text) {
+              const fg = parse(cs.color);
+              const size = Number.parseFloat(cs.fontSize);
+              if (
+                fg &&
+                fg.a > 0 &&
+                size < 13 &&
+                !/label-mono|field-label|btn-ghost|chip/.test(el.className)
+              ) {
+                smallText.push(
+                  `${el.tagName}.${String(el.className).slice(0, 40)} ${size}px`,
+                );
+              }
+              if (fg && fg.a > 0) {
+                const bg = effectiveBg(el);
+                const fgBlended = blend(fg, bg);
+                const cr = ratio(fgBlended, bg);
+                const bold = Number(cs.fontWeight) >= 700;
+                const large = size >= 24 || (bold && size >= 18.66);
+                const min = large ? 3 : 4.5;
+                if (cr < min) {
+                  contrastFindings.push({
+                    text: text.slice(0, 40),
+                    selector: `${el.tagName}.${String(el.className).slice(0, 48)}`,
+                    color: cs.color,
+                    bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+                    fontSize: size,
+                    contrast: Number(cr.toFixed(2)),
+                    required: min,
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        for (const el of document.querySelectorAll(
+          "a, button, summary, input, select, textarea",
+        )) {
+          if (!visible(el)) continue;
+          if (
+            el.tagName === "INPUT" &&
+            ["hidden"].includes(el.getAttribute("type") ?? "")
+          )
+            continue;
+          const r = el.getBoundingClientRect();
+          // Skip inline links inside running text (WCAG 2.5.8 exemption)
+          if (el.tagName === "A" && el.classList.contains("tap-target-inline")) continue;
+          if (r.width < 44 || r.height < 44) {
+            smallTargets.push({
+              tag: el.tagName,
+              text: (el.textContent ?? el.getAttribute("aria-label") ?? "")
+                .trim()
+                .slice(0, 30),
+              w: Math.round(r.width),
+              h: Math.round(r.height),
+            });
+          }
+        }
+
+        const clipped = (el) => {
+          let c = el.parentElement;
+          while (c) {
+            const cs = getComputedStyle(c);
+            if (/(auto|scroll|hidden|clip)/.test(cs.overflowX)) return true;
+            c = c.parentElement;
+          }
+          return false;
+        };
+        const offenders = [...document.querySelectorAll("*")]
+          .filter(
+            (el) =>
+              el.getBoundingClientRect().right > doc.clientWidth + 1 && !clipped(el),
+          )
+          .map((el) => `${el.tagName}.${String(el.className).slice(0, 60)}`)
+          .slice(0, 8);
+
+        return {
+          title: document.title,
+          scrollWidth: doc.scrollWidth,
+          clientWidth: doc.clientWidth,
+          innerWidth: window.innerWidth,
+          offenders,
+          blueViolations: [...blueViolations.entries()].map(([k, n]) => ({ k, n })),
+          neutralAdvisories: [...neutralAdvisories.entries()].map(([k, n]) => ({ k, n })),
+          contrastFindings: contrastFindings.slice(0, 30),
+          contrastCount: contrastFindings.length,
+          smallTargets: smallTargets.slice(0, 30),
+          smallTargetsCount: smallTargets.length,
+          smallText,
+          elements: document.querySelectorAll("*").length,
+        };
+      },
+      { tokenRgbArr: [...TOKEN_RGB] },
+    );
+
+    const overflow = audit.scrollWidth > audit.innerWidth;
+    const entry = {
+      route: route.path,
+      name: route.name,
+      viewport: vp.width,
+      screenshot: shot,
+      overflow,
+      ...audit,
+      consoleErrors: [...consoleErrors],
+      badResponses: [...badResponses],
+    };
+    report.routes.push(entry);
+    const hard =
+      (overflow ? 1 : 0) + audit.blueViolations.length + entry.consoleErrors.length;
+    report.totalFindings += hard;
+    console.log(
+      `${route.path} @${vp.width}: overflow=${overflow} blue=${audit.blueViolations.length} neutral=${audit.neutralAdvisories.length} contrast=${audit.contrastCount} smallTargets=${audit.smallTargetsCount} console=${entry.consoleErrors.length}`,
+    );
+  }
+  await context.close();
+}
+
+await browser.close();
+writeFileSync(join(evidenceDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+console.log(`\nTotal hard findings: ${report.totalFindings}`);
+process.exit(report.totalFindings > 0 ? 1 : 0);

@@ -132,7 +132,7 @@ export function TokensPanel({
           <CreateSubmitButton />
         </div>
       </form>
-      <p className="mt-2 text-body-sm text-text-muted">
+      <p className="mt-2 text-body-sm text-text-secondary">
         O escopo <span className="font-mono">admin</span> fica reservado à rotação via CLI
         (<span className="font-mono">pnpm mcp:token</span>).
       </p>
@@ -243,7 +243,7 @@ export function TokensPanel({
                           </button>
                         </form>
                       ) : (
-                        <span className="font-mono text-body-sm text-text-muted">
+                        <span className="font-mono text-body-sm text-text-secondary">
                           {fmtTimestamp(token.revokedAt)}
                         </span>
                       )}

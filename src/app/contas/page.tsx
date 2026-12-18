@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AppHeader } from "@/components/app-header";
 import { formatIsoDate } from "@/lib/format/currency";
-import { AppNav } from "./_components/app-nav";
 import { BillsByStatus } from "./_components/bills-by-status";
 import { OutsideCashPanelView } from "./_components/outside-cash-panel";
 import { ContasStatusFilters } from "./_components/status-filters";
@@ -34,7 +34,7 @@ type ContasPageProps = {
 export default function ContasPage({ searchParams }: ContasPageProps) {
   return (
     <div className="min-h-screen">
-      <AppNav />
+      <AppHeader current="/contas" />
       <Suspense fallback={<ContasFallback />}>
         <ContasContent searchParams={searchParams} />
       </Suspense>

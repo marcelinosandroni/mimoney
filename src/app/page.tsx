@@ -37,7 +37,7 @@ async function HomeGate() {
   const snapshot = await getDashboardSnapshot();
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader current="/" />
       <DashboardView snapshot={snapshot} />
     </div>
   );

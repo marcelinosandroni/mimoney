@@ -80,14 +80,14 @@ export function ForecastTable({
                 </td>
                 <td
                   className={`whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm ${
-                    line.entradasCents > 0 ? "text-primary" : "text-text-muted"
+                    line.entradasCents > 0 ? "text-primary" : "text-text-secondary"
                   }`}
                 >
                   {line.entradasCents > 0 ? `+ ${formatCents(line.entradasCents)}` : "—"}
                 </td>
                 <td
                   className={`whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm ${
-                    line.saidasCents > 0 ? "text-error" : "text-text-muted"
+                    line.saidasCents > 0 ? "text-error" : "text-text-secondary"
                   }`}
                 >
                   {line.saidasCents > 0 ? `− ${formatCents(line.saidasCents)}` : "—"}

@@ -57,7 +57,7 @@ export function Waterfall({ bars }: { bars: WaterfallBar[] }) {
                       : isTotal
                         ? "font-semibold text-primary"
                         : bar.kind === "card"
-                          ? "text-text-muted"
+                          ? "text-text-secondary"
                           : "text-text-primary"
                   }`}
                 >

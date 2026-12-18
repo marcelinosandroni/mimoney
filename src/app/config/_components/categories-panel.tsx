@@ -69,7 +69,7 @@ export function CategoriesPanel({
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <span className="chip">{directionLabel(category.direction)}</span>
                   <span
-                    className={`chip ${category.isActive ? "chip-active" : "text-text-muted"}`}
+                    className={`chip ${category.isActive ? "chip-active" : "text-text-secondary"}`}
                   >
                     {category.isActive ? "ativa" : "inativa"}
                   </span>

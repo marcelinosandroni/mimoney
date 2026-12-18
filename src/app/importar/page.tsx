@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AppNav } from "./_components/app-nav";
+import { AppHeader } from "@/components/app-header";
 import { BatchHistory } from "./_components/batch-history";
 import { ImportFlow } from "./_components/import-flow";
 import { requireImportarOwner } from "./_lib/owner";
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function ImportarPage() {
   return (
     <div className="min-h-screen">
-      <AppNav />
+      <AppHeader current="/importar" />
       <Suspense fallback={<ImportarFallback />}>
         <ImportarContent />
       </Suspense>

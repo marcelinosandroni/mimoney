@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AppHeader } from "@/components/app-header";
 import { formatCategoryLabel } from "@/lib/format/currency";
-import { AppNav } from "./_components/app-nav";
 import { LancamentosFiltersForm } from "./_components/filters";
 import { LancamentosPagination } from "./_components/pagination";
 import { TransactionForm } from "./_components/transaction-form";
@@ -46,7 +46,7 @@ type LancamentosPageProps = {
 export default function LancamentosPage({ searchParams }: LancamentosPageProps) {
   return (
     <div className="min-h-screen">
-      <AppNav />
+      <AppHeader current="/lancamentos" />
       <Suspense fallback={<LancamentosFallback />}>
         <LancamentosContent searchParams={searchParams} />
       </Suspense>

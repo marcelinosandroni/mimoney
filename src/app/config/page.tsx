@@ -33,7 +33,7 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 export default function ConfigPage({ searchParams }: ConfigPageProps) {
   return (
     <div className="min-h-screen">
-      <AppHeader />
+      <AppHeader current="/config" />
       <Suspense fallback={<ConfigFallback />}>
         <ConfigContent searchParams={searchParams} />
       </Suspense>
