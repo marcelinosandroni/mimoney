@@ -27,13 +27,13 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
 
 ## 🛠️ Main Stack
 
-- **App (fullstack):** Next.js 16 (App Router, Server Actions, Route Handlers)
+- **App (fullstack):** Next.js 16 (App Router, Server Actions, Route Handlers) — **v1.0.0** (all phases 0–7 closed)
 - **UI:** React 19.2 + Tailwind v4 + shadcn/ui, Matrix theme
 - **Data + Auth:** Supabase (Postgres, Auth magic link, RLS in every table)
 - **Validation:** Zod (shared input/output schemas)
 - **Tests:** Vitest (unit/integration) + Playwright (E2E)
-- **Extra backend:** plain Node.js for the MCP stdio entrypoint (`pnpm mcp`)
-- **Deploy:** Vercel (`mimoney-orcin.vercel.app`), Supabase `sa-east-1` (mimoney.vercel.app é de terceiro; domínio próprio pendente de decisão do dono)
+- **Extra backend:** plain Node.js for the MCP stdio entrypoint (`pnpm mcp`); 14 MCP tools (5 read + 9 write)
+- **Deploy:** Vercel (`mimoney-orcin.vercel.app` — project `mimoney`, deployed from `main`), Supabase `sxepnbsjhcpapbjkfgao` `sa-east-1` (mimoney.vercel.app é de terceiro; domínio próprio pendente de decisão do dono — candidates: mimoney.com, mimoney.io, mimoney.finance, usemimoney.com.br)
 
 ---
 
@@ -45,7 +45,11 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
   - Accounts/wallets, transactions with paired refunds, internal transfers
   - Realized period totals, daily dashboard, forecast to 31/12, bills/debts
   - CSV import (Caixa + Alelo) with sha256 dedupe, payroll net calculation
-  - MCP read-only (phase 3), then write (phase 4), over the same domain layer
+  - MCP over the same domain layer: 5 read tools (`get_balance`, `list_transactions`,
+    `get_realized`, `get_forecast`, `list_bills`) + 9 write tools (`create_transaction`,
+    `update_transaction`, `delete_transaction`, `upsert_bill`, `mark_bill_paid`,
+    `link_refund`, `create_transfer`, `import_extrato`, `compute_payroll`); idempotency
+    keys (`mcp_idempotency`), `dry_run`, `audit_log` per call
 - **Critical business rules:**
   - **Refund is not income.** A refund pairs with its purchase; only the net counts.
   - **CDB daily liquidity is available cash**, not spending. **Cards are not cash**
@@ -69,3 +73,6 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
   call.
 - **Surfaces:** `/login`, `/` (dashboard), `/lancamentos`, `/previsao`, `/salario`,
   `/contas`, `/importar`, `/config`, `/api/health`, `/api/mcp`.
+- **Reference docs:** `README.md` (setup + MCP reference), `CHANGELOG.md` (history
+  by phase), `docs/visual-qa.md` (visual QA), `SDD/specs/history/phases/` (phase
+  archive).
