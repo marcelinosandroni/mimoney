@@ -54,7 +54,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
       aria-labelledby="payroll-form-heading"
     >
       <p className="label-mono">novo cálculo</p>
-      <h2 id="payroll-form-heading" className="mt-1 text-headline-sm">
+      <h2 id="payroll-form-heading" className="mt-2 text-headline-sm">
         Dados do holerite
       </h2>
       <p className="mt-3 text-body-sm text-text-secondary">
@@ -63,7 +63,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
         dental 21,21).
       </p>
 
-      <form action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2">
+      <form action={formAction} className="mt-6 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="payroll-competence" className="field-label">
             Competência
@@ -74,7 +74,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             type="month"
             required
             defaultValue={defaultCompetence.slice(0, 7)}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("competence") ? true : undefined}
             aria-describedby={
               fieldError("competence") ? "payroll-competence-error" : undefined
@@ -97,7 +97,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             step={1}
             required
             defaultValue={PAYROLL_DEFAULTS.dependents}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("dependents") ? true : undefined}
             aria-describedby={
               fieldError("dependents") ? "payroll-dependents-error" : undefined
@@ -119,7 +119,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             required
             placeholder="0,00"
             defaultValue={PAYROLL_DEFAULTS.gross}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("gross") ? true : undefined}
             aria-describedby={fieldError("gross") ? "payroll-gross-error" : undefined}
           />
@@ -138,7 +138,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             autoComplete="off"
             placeholder="0,00"
             defaultValue={PAYROLL_DEFAULTS.vale}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("vale") ? true : undefined}
             aria-describedby={fieldError("vale") ? "payroll-vale-error" : undefined}
           />
@@ -157,7 +157,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             autoComplete="off"
             placeholder="0,00"
             defaultValue={PAYROLL_DEFAULTS.health}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("health") ? true : undefined}
             aria-describedby={fieldError("health") ? "payroll-health-error" : undefined}
           />
@@ -176,7 +176,7 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
             autoComplete="off"
             placeholder="0,00"
             defaultValue={PAYROLL_DEFAULTS.dental}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("dental") ? true : undefined}
             aria-describedby={fieldError("dental") ? "payroll-dental-error" : undefined}
           />
@@ -209,13 +209,13 @@ export function PayrollForm({ defaultCompetence }: { defaultCompetence: string }
         {state.message ? (
           <p
             role="alert"
-            className="sm:col-span-2 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+            className="sm:col-span-2 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           >
             {state.message}
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+        <div className="flex flex-wrap items-center gap-3 pt-1 sm:col-span-2">
           <SubmitButton />
           <span className="label-mono">salva um run por competência</span>
         </div>

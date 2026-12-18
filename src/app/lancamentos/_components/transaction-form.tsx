@@ -102,25 +102,25 @@ export function TransactionForm({
   return (
     <section id="formulario" className="card scroll-mt-20" aria-labelledby="form-heading">
       <p className="label-mono">{editing ? "editar" : "novo"}</p>
-      <h2 id="form-heading" className="mt-1 text-headline-sm">
+      <h2 id="form-heading" className="mt-2 text-headline-sm">
         {editing ? "Editar lançamento" : "Novo lançamento"}
       </h2>
 
       {editing ? (
-        <p className="mt-3 rounded-sm border border-border-subtle bg-surface-raised px-3 py-2 text-body-sm text-text-secondary">
+        <p className="mt-4 rounded-lg border border-border-subtle bg-surface-overlay/60 px-4 py-3 text-body-sm text-text-secondary">
           Editando <span className="text-text-primary">{transaction.description}</span>.{" "}
           {isRefund
             ? "Este lançamento está marcado como estorno: a direção fica fixa em entrada."
             : "Estorno e transferência não são alterados por aqui."}
         </p>
       ) : (
-        <p className="mt-3 text-body-sm text-text-secondary">
+        <p className="mt-3 text-body-md text-text-secondary">
           O valor entra em reais, como no extrato (ex.: 1.234,56). Estornos e
           transferências são criados pelos fluxos próprios.
         </p>
       )}
 
-      <form action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <form action={formAction} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {editing ? <input type="hidden" name="id" value={transaction.id} /> : null}
 
         <div>
@@ -179,7 +179,7 @@ export function TransactionForm({
             required
             placeholder="0,00"
             defaultValue={amount}
-            className="field font-mono"
+            className="field tabular-nums"
             aria-invalid={fieldError("amount") ? true : undefined}
             aria-describedby={fieldError("amount") ? "tx-amount-error" : undefined}
           />
@@ -195,7 +195,7 @@ export function TransactionForm({
               <input type="hidden" name="direction" value="in" />
               <p
                 id="tx-direction"
-                className="field flex items-center font-mono text-body-sm text-primary"
+                className="field flex items-center text-body-sm font-semibold tabular-nums text-primary"
               >
                 Entrada (estorno)
               </p>
@@ -293,7 +293,7 @@ export function TransactionForm({
         {state.message ? (
           <p
             role="alert"
-            className="sm:col-span-2 lg:col-span-3 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+            className="sm:col-span-2 lg:col-span-3 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           >
             {state.message}
           </p>

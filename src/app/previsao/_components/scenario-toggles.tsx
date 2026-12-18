@@ -25,11 +25,11 @@ export function ScenarioToggles({
   return (
     <section className="card" aria-labelledby="scenario-heading">
       <p className="label-mono">cenários</p>
-      <h2 id="scenario-heading" className="mt-1 text-headline-sm">
+      <h2 id="scenario-heading" className="mt-2 text-headline-sm">
         E se…?
       </h2>
 
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-5">
         {hasArroz ? (
           <fieldset className="border-0 p-0">
             <legend className="field-label">Arroz + flocão (só se faltar)</legend>
@@ -71,13 +71,13 @@ export function ScenarioToggles({
         ) : null}
       </div>
 
-      <p className="mt-4 text-body-sm text-text-secondary">
+      <p className="mt-5 text-body-sm text-text-secondary">
         Cenário ativo: <span className="text-text-primary">{activeLabel}</span>
         {deltaCents !== 0 ? (
           <>
             {" "}
             · ajuste no dinheiro:{" "}
-            <span className="font-mono text-text-primary">
+            <span className="font-semibold tabular-nums text-text-primary">
               {deltaCents < 0 ? "−" : "+"} {formatCents(Math.abs(deltaCents))}
             </span>
           </>

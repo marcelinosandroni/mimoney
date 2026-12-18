@@ -35,21 +35,21 @@ export function PrevisaoExplorer({ view }: { view: PrevisaoView }) {
   const lastDate = active.linhas.at(-1)?.date ?? view.horizonDate;
 
   return (
-    <main className="container-grid py-10 lg:py-14">
-      <p className="label-mono flex items-center gap-2">
-        <span className="status-dot" />
+    <main className="container-grid py-12 lg:py-20">
+      <p className="kicker">
+        <span className="status-dot" aria-hidden="true" />
         previsão · {formatIsoDateShort(firstDate)}–{formatIsoDateShort(lastDate)}
       </p>
-      <h1 className="mt-3 text-headline-lg">
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
         Previsão até {formatIsoDateShort(view.horizonDate)}
       </h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         Saldo acumulado dia a dia a partir de {formatIsoDateShort(view.asOfDate)}, com as
         contas em aberto, o salário líquido de 31/12 e os cartões VA e POD em linha
         própria. Tudo calculado pela mesma camada de domínio do dashboard e do MCP.
       </p>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
+      <div className="mt-10 grid gap-6 md:grid-cols-3">
         <KpiCard
           label="total 31/12"
           value={formatCents(active.totalCents)}
@@ -69,7 +69,7 @@ export function PrevisaoExplorer({ view }: { view: PrevisaoView }) {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-2">
           <ScenarioToggles
             selection={selection}
@@ -85,7 +85,7 @@ export function PrevisaoExplorer({ view }: { view: PrevisaoView }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="min-w-0 lg:col-span-3">
           <ForecastTable
             lines={active.linhas}

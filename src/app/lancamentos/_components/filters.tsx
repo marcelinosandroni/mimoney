@@ -23,14 +23,14 @@ export function LancamentosFiltersForm({
   return (
     <section className="card" aria-labelledby="filtros-heading">
       <p className="label-mono">filtros</p>
-      <h2 id="filtros-heading" className="mt-1 text-headline-sm">
+      <h2 id="filtros-heading" className="mt-2 text-headline-sm">
         Filtrar lançamentos
       </h2>
 
       <form
         method="get"
         action="/lancamentos"
-        className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <div>
           <label htmlFor="filter-from" className="field-label">
@@ -131,7 +131,7 @@ export function LancamentosFiltersForm({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-3">
+        <div className="flex flex-wrap items-center gap-3 pt-1 sm:col-span-2 lg:col-span-3">
           <button type="submit" className="btn-primary tap-target">
             Filtrar
           </button>

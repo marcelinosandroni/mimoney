@@ -4,6 +4,8 @@ import type { DailyPoint } from "../snapshot";
 /**
  * Daily entries vs exits as CSS bars (no chart dependency). Every value shown
  * is already computed by the domain; this component only scales bar heights.
+ * Entries are lime, exits carry the error signal — the same semantic the
+ * forecast waterfall and table use.
  */
 export function DailyChart({ points }: { points: DailyPoint[] }) {
   const maxCents = Math.max(
@@ -16,24 +18,24 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
 
   return (
     <section className="card" aria-labelledby="daily-chart-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="label-mono">série diária</p>
-          <h2 id="daily-chart-heading" className="mt-1 text-headline-sm">
+          <h2 id="daily-chart-heading" className="mt-2 text-headline-sm">
             Entradas x saídas por dia
           </h2>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 pt-1">
           <span className="flex items-center gap-2 text-body-sm text-text-secondary">
             <span
-              className="inline-block h-3 w-3 rounded-sm bg-primary"
+              className="inline-block h-2.5 w-2.5 rounded-sm bg-primary"
               aria-hidden="true"
             />
             Entradas
           </span>
           <span className="flex items-center gap-2 text-body-sm text-text-secondary">
             <span
-              className="inline-block h-3 w-3 rounded-sm bg-text-muted"
+              className="inline-block h-2.5 w-2.5 rounded-sm bg-error"
               aria-hidden="true"
             />
             Saídas
@@ -42,7 +44,7 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
       </div>
 
       <div
-        className="mt-6 grid h-48 items-stretch gap-1"
+        className="mt-8 grid h-56 items-stretch gap-1 border-b border-border-subtle pb-px"
         style={{ gridTemplateColumns: columns }}
         role="img"
         aria-label={`Gráfico diário: entradas somam ${formatCents(totalEntries)} e saídas somam ${formatCents(totalExits)} no período.`}
@@ -58,14 +60,14 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
               : "0%";
           return (
             <div key={point.date} className="flex h-full flex-col justify-end">
-              <div className="flex h-full items-end justify-center gap-0.5">
+              <div className="flex h-full items-end justify-center gap-1">
                 <div
-                  className="w-full min-w-0 max-w-2 rounded-t-sm bg-primary"
+                  className="w-full min-w-0 max-w-3 rounded-t bg-primary transition-opacity hover:opacity-80"
                   style={{ height: entriesHeight }}
                   title={`${formatIsoDateShort(point.date)} · entradas ${formatCents(point.entriesCents)}`}
                 />
                 <div
-                  className="w-full min-w-0 max-w-2 rounded-t-sm bg-text-muted"
+                  className="w-full min-w-0 max-w-3 rounded-t bg-error/80 transition-opacity hover:opacity-100"
                   style={{ height: exitsHeight }}
                   title={`${formatIsoDateShort(point.date)} · saídas ${formatCents(point.exitsCents)}`}
                 />
@@ -76,7 +78,7 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
       </div>
 
       <div
-        className="mt-2 grid gap-1"
+        className="mt-3 grid gap-1"
         style={{ gridTemplateColumns: columns }}
         aria-hidden="true"
       >
@@ -89,9 +91,12 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
         ))}
       </div>
 
-      <p className="mt-4 text-body-sm text-text-secondary">
+      <p className="mt-5 text-body-sm text-text-secondary">
         Saídas já líquidas de estornos e sem transferências internas. Pico diário:{" "}
-        {formatCents(maxCents)}.
+        <span className="font-semibold tabular-nums text-text-primary">
+          {formatCents(maxCents)}
+        </span>
+        .
       </p>
     </section>
   );

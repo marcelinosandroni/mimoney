@@ -27,7 +27,7 @@ export function CategoriesPanel({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="label-mono">taxonomia</p>
-          <h2 id="categorias-heading" className="mt-1 text-headline-sm">
+          <h2 id="categorias-heading" className="mt-2 text-headline-sm">
             Categorias
           </h2>
         </div>
@@ -35,7 +35,7 @@ export function CategoriesPanel({
           {activeCount} ativas · {categories.length} no total
         </p>
       </div>
-      <p className="mt-2 max-w-2xl text-body-sm text-text-secondary">
+      <p className="mt-3 max-w-2xl text-body-md text-text-secondary">
         Desativar remove a categoria das listas de escolha sem apagar o histórico — os
         lançamentos antigos continuam vinculados a ela.
       </p>
@@ -43,27 +43,27 @@ export function CategoriesPanel({
       {error ? (
         <p
           role="alert"
-          className="mt-4 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+          className="mt-5 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
         >
           Não foi possível carregar as categorias. Recarregue a página.
         </p>
       ) : null}
 
       {!error && categories.length === 0 ? (
-        <p className="mt-6 rounded-md border border-dashed border-border-prominent px-4 py-6 text-center text-body-sm text-text-secondary">
+        <p className="mt-8 rounded-xl border border-dashed border-border-prominent px-6 py-10 text-center text-body-sm text-text-secondary">
           Nenhuma categoria cadastrada.
         </p>
       ) : null}
 
       {categories.length > 0 ? (
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {categories.map((category) => (
             <li
               key={category.id}
-              className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface-overlay px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-overlay px-3 py-2"
             >
               <div className="min-w-0">
-                <p className="truncate font-mono text-body-sm text-text-primary">
+                <p className="truncate text-body-md font-medium text-text-primary">
                   {category.name}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">

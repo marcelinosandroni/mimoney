@@ -57,14 +57,14 @@ export default function LancamentosPage({ searchParams }: LancamentosPageProps) 
 function LancamentosFallback() {
   return (
     <main
-      className="container-grid py-10 lg:py-14"
+      className="container-grid py-12 lg:py-20"
       aria-busy="true"
       aria-label="Carregando lançamentos"
     >
       <div className="h-4 w-28 animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-4 h-10 w-64 animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-8 h-48 w-full animate-pulse rounded-lg bg-surface-raised" />
-      <div className="mt-4 h-64 w-full animate-pulse rounded-lg bg-surface-raised" />
+      <div className="mt-5 h-10 w-64 animate-pulse rounded-sm bg-surface-raised" />
+      <div className="mt-10 h-48 w-full animate-pulse rounded-xl bg-surface-raised" />
+      <div className="mt-6 h-64 w-full animate-pulse rounded-xl bg-surface-raised" />
     </main>
   );
 }
@@ -118,10 +118,12 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
   const totalLabel = `${list.total} ${list.total === 1 ? "lançamento" : "lançamentos"}`;
 
   return (
-    <main className="container-grid py-10 lg:py-14">
-      <p className="label-mono">movimentações</p>
-      <h1 className="mt-3 text-headline-lg">Lançamentos</h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+    <main className="container-grid py-12 lg:py-20">
+      <p className="kicker">movimentações</p>
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
+        Lançamentos
+      </h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         Entradas e saídas do dia a dia, ordenadas da data mais recente para a mais antiga.
         Estornos aparecem pareados à compra correspondente; transferências mostram as duas
         pernas e ficam fora dos totais realizados.
@@ -130,7 +132,7 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
       {filters.ok ? (
         <p
           role="status"
-          className="mt-4 rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-body-sm text-primary"
+          className="mt-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-body-sm text-primary"
         >
           {FLASH_MESSAGES[filters.ok]}
         </p>
@@ -139,14 +141,14 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
       {editMissing ? (
         <p
           role="alert"
-          className="mt-4 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+          className="mt-6 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
         >
           Lançamento não encontrado para edição. Ele pode ter sido excluído ou o link está
           incompleto.
         </p>
       ) : null}
 
-      <div className="mt-8 flex flex-col gap-4">
+      <div className="mt-10 flex flex-col gap-6">
         <LancamentosFiltersForm
           filters={activeFilters}
           accounts={accounts}
@@ -167,10 +169,10 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
         />
 
         <section className="card" aria-labelledby="lista-heading">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="label-mono">lista</p>
-              <h2 id="lista-heading" className="mt-1 text-headline-sm">
+              <h2 id="lista-heading" className="mt-2 text-headline-sm">
                 {hasFilters ? "Lançamentos filtrados" : "Todos os lançamentos"}
               </h2>
             </div>
@@ -181,7 +183,7 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
 
           {viewRows.length > 0 ? (
             <>
-              <div className="mt-4">
+              <div className="mt-6">
                 <TransactionsTable
                   rows={viewRows}
                   badges={badges}
@@ -197,7 +199,7 @@ async function LancamentosContent({ searchParams }: LancamentosPageProps) {
               />
             </>
           ) : (
-            <div className="mt-6 rounded-lg border border-dashed border-border-prominent px-6 py-10 text-center">
+            <div className="mt-8 rounded-xl border border-dashed border-border-prominent px-6 py-12 text-center">
               <p className="text-body-md text-text-primary">
                 Nenhum lançamento encontrado.
               </p>

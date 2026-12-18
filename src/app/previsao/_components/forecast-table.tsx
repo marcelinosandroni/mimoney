@@ -32,10 +32,10 @@ export function ForecastTable({
 
   return (
     <section className="card" aria-labelledby="forecast-table-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <p className="label-mono">dia a dia</p>
-          <h2 id="forecast-table-heading" className="mt-1 text-headline-sm">
+          <h2 id="forecast-table-heading" className="mt-2 text-headline-sm">
             {formatIsoDateShort(firstDate)} → {formatIsoDateShort(lastDate)} · saldo
             acumulado
           </h2>
@@ -45,71 +45,71 @@ export function ForecastTable({
         </span>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left">
+      <div className="mt-6 overflow-x-auto">
+        <table className="data-table min-w-[640px]">
           <thead>
-            <tr className="border-b border-border-prominent">
-              <th scope="col" className="label-mono py-2 pr-3">
+            <tr>
+              <th scope="col" className="pr-3">
                 data
               </th>
-              <th scope="col" className="label-mono py-2 pr-3">
+              <th scope="col" className="pr-3">
                 itens
               </th>
-              <th scope="col" className="label-mono py-2 pr-3 text-right">
+              <th scope="col" className="pr-3 text-right">
                 entradas
               </th>
-              <th scope="col" className="label-mono py-2 pr-3 text-right">
+              <th scope="col" className="pr-3 text-right">
                 saídas
               </th>
-              <th scope="col" className="label-mono py-2 text-right">
+              <th scope="col" className="text-right">
                 saldo
               </th>
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => (
-              <tr key={line.date} className="border-b border-border-subtle align-top">
+              <tr key={line.date} className="align-top">
                 <th
                   scope="row"
-                  className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm font-medium text-text-secondary"
+                  className="whitespace-nowrap pr-3 font-mono text-body-sm font-medium text-text-secondary"
                 >
                   {formatIsoDateShort(line.date)}
                 </th>
-                <td className="py-2 pr-3 text-body-sm text-text-secondary">
+                <td className="pr-3 text-body-sm text-text-secondary">
                   {itemLabel(line)}
                 </td>
                 <td
-                  className={`whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm ${
+                  className={`whitespace-nowrap pr-3 text-right text-body-sm font-semibold tabular-nums ${
                     line.entradasCents > 0 ? "text-primary" : "text-text-secondary"
                   }`}
                 >
                   {line.entradasCents > 0 ? `+ ${formatCents(line.entradasCents)}` : "—"}
                 </td>
                 <td
-                  className={`whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm ${
+                  className={`whitespace-nowrap pr-3 text-right text-body-sm font-semibold tabular-nums ${
                     line.saidasCents > 0 ? "text-error" : "text-text-secondary"
                   }`}
                 >
                   {line.saidasCents > 0 ? `− ${formatCents(line.saidasCents)}` : "—"}
                 </td>
-                <td className="whitespace-nowrap py-2 text-right font-mono text-body-sm text-text-primary">
+                <td className="whitespace-nowrap text-right text-body-sm font-semibold tabular-nums text-text-primary">
                   {formatCents(line.saldoCents)}
                 </td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t border-border-prominent">
-              <th scope="row" colSpan={2} className="label-mono py-2 pr-3">
+            <tr>
+              <th scope="row" colSpan={2} className="label-mono pr-3">
                 total do período
               </th>
-              <td className="whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm text-primary">
+              <td className="whitespace-nowrap pr-3 text-right text-body-sm font-semibold tabular-nums text-primary">
                 + {formatCents(totalEntradas)}
               </td>
-              <td className="whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm text-error">
+              <td className="whitespace-nowrap pr-3 text-right text-body-sm font-semibold tabular-nums text-error">
                 − {formatCents(totalSaidas)}
               </td>
-              <td className="whitespace-nowrap py-2 text-right font-mono text-body-sm font-semibold text-primary">
+              <td className="whitespace-nowrap text-right text-body-sm font-semibold tabular-nums text-primary">
                 {formatCents(dinheiroBaseFinalCents)}
               </td>
             </tr>
@@ -118,18 +118,18 @@ export function ForecastTable({
       </div>
 
       {deltaCents !== 0 ? (
-        <p className="mt-3 text-body-sm text-text-secondary">
+        <p className="mt-4 text-body-sm text-text-secondary">
           A tabela diária é o cenário base. O cenário ativo (“{scenarioLabel}”) ajusta o
           dinheiro de 31/12 em {deltaCents < 0 ? "−" : "+"}{" "}
           {formatCents(Math.abs(deltaCents))} — dinheiro final com cenário:{" "}
-          <span className="font-mono text-text-primary">
+          <span className="font-semibold tabular-nums text-text-primary">
             {formatCents(dinheiroBaseFinalCents + deltaCents)}
           </span>
           .
         </p>
       ) : null}
 
-      <p className="mt-3 text-body-sm text-text-secondary">
+      <p className="mt-4 text-body-sm text-text-secondary">
         Saldo acumulado só em dinheiro (caixa + banco + liquidez). As cargas dos cartões
         aparecem em linha própria abaixo e no waterfall — nunca entram nesta tabela.
       </p>

@@ -27,18 +27,20 @@ export function DashboardView({ snapshot }: { snapshot: DashboardSnapshot }) {
       : `Nenhuma conta disponível com saldo em ${formatIsoDateShort(kpis.asOf)}`;
 
   return (
-    <main className="container-grid py-10 lg:py-14">
-      <p className="label-mono flex items-center gap-2">
-        <span className="status-dot" />
+    <main className="container-grid py-12 lg:py-20">
+      <p className="kicker">
+        <span className="status-dot" aria-hidden="true" />
         dashboard · {periodLabel}
       </p>
-      <h1 className="mt-3 text-headline-lg">Seu realizado em números</h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
+        Seu realizado em números
+      </h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         KPIs, série diária e categorias calculados pela mesma camada de domínio que o app
         e o MCP usam. Estornos entram líquidos; transferências internas ficam fora.
       </p>
 
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
         <KpiCard
           label="disponível"
           value={formatCents(kpis.availableCents)}
@@ -61,7 +63,7 @@ export function DashboardView({ snapshot }: { snapshot: DashboardSnapshot }) {
         />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <DailyChart points={daily} />
         </div>
@@ -70,7 +72,7 @@ export function DashboardView({ snapshot }: { snapshot: DashboardSnapshot }) {
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-6">
         <BillsList bills={bills} />
       </div>
     </main>

@@ -74,7 +74,7 @@ export function PayBillForm({ bill, accounts, categories, today }: PayBillFormPr
       </summary>
       <form
         action={formAction}
-        className="mt-2 grid gap-3 rounded-md border border-border-subtle bg-surface-overlay p-3 sm:w-[26rem] sm:text-left"
+        className="mt-2 grid gap-4 rounded-xl border border-border-subtle bg-surface-overlay p-4 sm:w-[26rem] sm:text-left"
       >
         <input type="hidden" name="billId" value={bill.id} />
         <p className="text-body-sm text-text-secondary">
@@ -159,7 +159,7 @@ export function PayBillForm({ bill, accounts, categories, today }: PayBillFormPr
                         bill.amountMaxCents,
                       )}`
                 }
-                className="field font-mono"
+                className="field tabular-nums"
                 aria-invalid={fieldError("amount") ? true : undefined}
                 aria-describedby={
                   fieldError("amount") ? `${idPrefix}-amount-error` : undefined
@@ -173,7 +173,7 @@ export function PayBillForm({ bill, accounts, categories, today }: PayBillFormPr
           ) : (
             <div>
               <p className="field-label">Valor</p>
-              <p className="field flex items-center font-mono text-body-sm text-text-primary">
+              <p className="field flex items-center text-body-sm font-semibold tabular-nums text-text-primary">
                 {formatCents(bill.amountMinCents)}
               </p>
             </div>
@@ -211,7 +211,7 @@ export function PayBillForm({ bill, accounts, categories, today }: PayBillFormPr
         {state.message ? (
           <p
             role="alert"
-            className="rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+            className="rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           >
             {state.message}
           </p>

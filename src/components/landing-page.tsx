@@ -18,12 +18,12 @@ export function LandingPage() {
       <main id="main">
         <section id="produto" className="border-b border-border-subtle">
           <div className="container-grid py-16 lg:py-24">
-            <p className="label-mono inline-flex items-center gap-2">
-              <span className="status-dot" />
+            <p className="status-pill">
+              <span className="status-dot" aria-hidden="true" />
               controle financeiro pessoal
             </p>
 
-            <h1 className="mt-4 text-display-hero-mobile font-extrabold tracking-tight text-balance lg:text-display-hero">
+            <h1 className="mt-6 text-display-hero-mobile font-extrabold tracking-tight text-balance lg:text-display-hero">
               Seu dinheiro em números que fecham.
             </h1>
 
@@ -33,41 +33,43 @@ export function LandingPage() {
               até o fim do mês — em um só ledger, com toda a capacidade exposta via MCP.
             </p>
 
-            <div className="mt-10 flex flex-wrap gap-3">
-              <a href="/login" className="btn-primary">
+            <div className="mt-12 flex flex-wrap gap-3">
+              <a href="/login" className="btn-primary tap-target">
                 Abrir o app
               </a>
-              <a href="#capacidades" className="btn-secondary">
+              <a href="#capacidades" className="btn-secondary tap-target">
                 Ver capacidades
               </a>
             </div>
           </div>
         </section>
 
-        <section id="capacidades" className="container-grid py-16 lg:py-20">
-          <p className="label-mono">Capacidades</p>
-          <h2 className="mt-3 text-headline-md">O que o MiMoney faz</h2>
+        <section id="capacidades" className="border-b border-border-subtle">
+          <div className="container-grid py-16 lg:py-24">
+            <p className="kicker">capacidades</p>
+            <h2 className="mt-3 text-headline-lg">O que o MiMoney faz</h2>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {CAPABILITIES.map((item) => (
-              <article key={item.title} className="card">
-                <p className="label-mono">{item.tag}</p>
-                <h3 className="mt-2 text-headline-sm">{item.title}</h3>
-                <p className="mt-2 text-body-sm text-text-secondary">
-                  {item.description}
-                </p>
-              </article>
-            ))}
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {CAPABILITIES.map((item) => (
+                <article key={item.title} className="card">
+                  <p className="label-mono">{item.tag}</p>
+                  <h3 className="mt-3 text-headline-sm">{item.title}</h3>
+                  <p className="mt-2 text-body-md text-text-secondary">
+                    {item.description}
+                  </p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section id="stack" className="border-t border-border-subtle">
-          <div className="container-grid py-16 lg:py-20">
-            <p className="label-mono">Stack</p>
-            <h2 className="mt-3 text-headline-md">Tecnologia em produção</h2>
-            <div className="mt-6 flex flex-wrap gap-2">
+        <section id="stack">
+          <div className="container-grid py-16 lg:py-24">
+            <p className="kicker">stack</p>
+            <h2 className="mt-3 text-headline-lg">Tecnologia em produção</h2>
+            <div className="mt-8 flex flex-wrap gap-2.5">
               {STACK.map((tech) => (
-                <span key={tech} className="chip">
+                <span key={tech} className="chip px-3 py-1.5">
                   {tech}
                 </span>
               ))}

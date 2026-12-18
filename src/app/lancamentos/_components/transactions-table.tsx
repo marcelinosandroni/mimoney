@@ -115,7 +115,7 @@ function RowActions({
 function Amount({ row, annulled }: { row: LancamentoViewRow; annulled: boolean }) {
   if (annulled) {
     return (
-      <span className="inline-flex flex-col items-end whitespace-nowrap font-mono text-body-sm">
+      <span className="inline-flex flex-col items-end whitespace-nowrap text-body-sm">
         <span
           className="text-text-secondary line-through"
           title={`Valor original ${formatSignedCents(row.direction, row.amountCents)} — compra anulada`}
@@ -128,7 +128,7 @@ function Amount({ row, annulled }: { row: LancamentoViewRow; annulled: boolean }
   }
   return (
     <span
-      className={`whitespace-nowrap font-mono text-body-sm ${
+      className={`whitespace-nowrap text-body-sm font-semibold tabular-nums ${
         row.direction === "in" ? "text-primary" : "text-error"
       }`}
     >
@@ -145,28 +145,28 @@ export function TransactionsTable({ rows, badges, filters }: TransactionsTablePr
   return (
     <>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full border-collapse text-left">
+        <table className="data-table">
           <thead>
             <tr className="border-b border-border-prominent">
-              <th scope="col" className="label-mono py-3 pr-4">
+              <th scope="col" className="pr-4">
                 Data
               </th>
-              <th scope="col" className="label-mono py-3 pr-4">
+              <th scope="col" className="pr-4">
                 Descrição
               </th>
-              <th scope="col" className="label-mono py-3 pr-4">
+              <th scope="col" className="pr-4">
                 Categoria
               </th>
-              <th scope="col" className="label-mono py-3 pr-4">
+              <th scope="col" className="pr-4">
                 Conta
               </th>
-              <th scope="col" className="label-mono py-3 pr-4">
+              <th scope="col" className="pr-4">
                 Direção
               </th>
-              <th scope="col" className="label-mono py-3 pr-4 text-right">
+              <th scope="col" className="pr-4 text-right">
                 Valor
               </th>
-              <th scope="col" className="label-mono py-3 text-right">
+              <th scope="col" className="text-right">
                 Ações
               </th>
             </tr>
@@ -177,16 +177,16 @@ export function TransactionsTable({ rows, badges, filters }: TransactionsTablePr
               return (
                 <tr
                   key={row.id}
-                  className="border-b border-border-subtle align-top"
+                  className="align-top"
                   data-row-id={row.id}
                   data-annulled={info?.annulled ? "true" : undefined}
                   data-transfer={info?.isTransfer ? "true" : undefined}
                 >
-                  <td className="whitespace-nowrap py-3 pr-4 font-mono text-body-sm text-text-secondary">
+                  <td className="whitespace-nowrap pr-4 font-mono text-body-sm text-text-secondary">
                     {formatDate(row.occurredOn)}
                   </td>
-                  <td className="max-w-md py-3 pr-4">
-                    <p className="break-words text-body-sm text-text-primary">
+                  <td className="max-w-md pr-4">
+                    <p className="break-words text-body-md font-medium text-text-primary">
                       {row.description}
                     </p>
                     {row.detail ? (
@@ -198,21 +198,21 @@ export function TransactionsTable({ rows, badges, filters }: TransactionsTablePr
                       <RowBadges row={row} info={info} />
                     </div>
                   </td>
-                  <td className="py-3 pr-4 text-body-sm text-text-secondary">
+                  <td className="pr-4 text-body-sm text-text-secondary">
                     {row.categoryName ?? "—"}
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-4 text-body-sm text-text-secondary">
+                  <td className="whitespace-nowrap pr-4 text-body-sm text-text-secondary">
                     {row.accountName}
                   </td>
-                  <td className="whitespace-nowrap py-3 pr-4">
+                  <td className="whitespace-nowrap pr-4">
                     <span className="label-mono">
                       {row.direction === "in" ? "Entrada" : "Saída"}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-right">
+                  <td className="pr-4 text-right">
                     <Amount row={row} annulled={info?.annulled === true} />
                   </td>
-                  <td className="py-2 pl-2">
+                  <td className="pl-2">
                     <div className="flex items-start justify-end gap-1">
                       <RowActions row={row} filters={filters} />
                     </div>
@@ -230,7 +230,7 @@ export function TransactionsTable({ rows, badges, filters }: TransactionsTablePr
           return (
             <li
               key={row.id}
-              className="rounded-lg border border-border-subtle bg-surface-raised p-4"
+              className="rounded-xl border border-border-subtle bg-surface-overlay/40 p-4"
               data-row-id={row.id}
               data-annulled={info?.annulled ? "true" : undefined}
               data-transfer={info?.isTransfer ? "true" : undefined}
@@ -275,7 +275,7 @@ export function TransactionsTable({ rows, badges, filters }: TransactionsTablePr
                 </div>
               </dl>
 
-              <div className="mt-3 flex items-start justify-end gap-1 border-t border-border-subtle pt-2">
+              <div className="mt-4 flex items-start justify-end gap-2 border-t border-border-subtle pt-3">
                 <RowActions row={row} filters={filters} />
               </div>
             </li>

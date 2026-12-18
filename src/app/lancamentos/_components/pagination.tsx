@@ -22,7 +22,7 @@ export function LancamentosPagination({
   const base = { ...filters, page };
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
       <p className="label-mono">
         {first}–{last} de {total}
       </p>

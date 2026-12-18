@@ -11,11 +11,11 @@ import {
 } from "../_lib/mcp-docs";
 
 const CODE_BLOCK =
-  "mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-sm border border-border-subtle bg-surface-base p-3 font-mono text-body-sm text-text-secondary";
+  "mt-2 overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border-subtle bg-surface-base p-4 font-mono text-body-sm text-text-secondary";
 
 function ToolCard({ tool }: { tool: McpDocTool }) {
   return (
-    <li className="rounded-md border border-border-subtle bg-surface-overlay p-3">
+    <li className="rounded-xl border border-border-subtle bg-surface-overlay p-4">
       <div className="flex flex-wrap items-center gap-2">
         <code className="font-mono text-body-sm font-semibold text-primary">
           {tool.name}
@@ -51,7 +51,7 @@ export function McpDocs() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="label-mono">servidor MCP</p>
-          <h2 id="docs-heading" className="mt-1 text-headline-sm">
+          <h2 id="docs-heading" className="mt-2 text-headline-sm">
             Documentação do MCP
           </h2>
         </div>
@@ -61,7 +61,7 @@ export function McpDocs() {
         </p>
       </div>
 
-      <p className="mt-2 max-w-3xl text-body-sm text-text-secondary">
+      <p className="mt-3 max-w-3xl text-body-md text-text-secondary">
         As mesmas regras do app, expostas por Streamable HTTP em{" "}
         <code className="font-mono text-text-primary">{MCP_ENDPOINT_URL}</code>. Toda
         chamada leva <code className="font-mono">Authorization: Bearer</code> com um token
@@ -72,7 +72,7 @@ export function McpDocs() {
         <code className="font-mono">dry_run</code>.
       </p>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="min-w-0">
           <h3 className="label-mono">Listar as tools (tools/list)</h3>
           <pre className={CODE_BLOCK}>
@@ -87,7 +87,7 @@ export function McpDocs() {
         </div>
       </div>
 
-      <p className="mt-2 text-body-sm text-text-secondary">
+      <p className="mt-4 text-body-sm text-text-secondary">
         Substitua <code className="font-mono">{MCP_TOKEN_PLACEHOLDER}</code> pelo token em
         claro mostrado na criação. O header{" "}
         <code className="font-mono">Accept: application/json, text/event-stream</code> é
@@ -105,7 +105,7 @@ export function McpDocs() {
 
       <div className="mt-8">
         <h3 className="text-headline-sm">Tools de escrita (escopo write)</h3>
-        <p className="mt-1 text-body-sm text-text-secondary">
+        <p className="mt-2 text-body-sm text-text-secondary">
           Um token <span className="font-mono">write</span> inclui{" "}
           <span className="font-mono">read</span>. Toda chamada fica registrada em{" "}
           <span className="font-mono">audit_log</span> (tool, token, parâmetros resumidos

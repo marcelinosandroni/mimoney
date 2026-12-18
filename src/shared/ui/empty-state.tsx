@@ -21,11 +21,8 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="card flex flex-col items-start gap-3 py-10 text-center">
-      <p className="label-mono flex items-center gap-2">
-        <span className="status-dot" aria-hidden="true" />
-        Empty
-      </p>
+    <div className="card flex flex-col items-start gap-3 !bg-transparent py-10">
+      <p className="kicker">nada aqui</p>
       <h3 className="text-headline-sm">{title}</h3>
       <p className="mx-auto max-w-md text-body-sm text-text-secondary">{description}</p>
       {action ? <div className="mt-2">{action}</div> : null}

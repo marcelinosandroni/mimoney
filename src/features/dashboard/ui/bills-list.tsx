@@ -20,10 +20,10 @@ function dueLabel(bill: UpcomingBill): string {
 export function BillsList({ bills }: { bills: UpcomingBill[] }) {
   return (
     <section className="card" aria-labelledby="bills-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <p className="label-mono">contas</p>
-          <h2 id="bills-heading" className="mt-1 text-headline-sm">
+          <h2 id="bills-heading" className="mt-2 text-headline-sm">
             Vencendo e próximas
           </h2>
         </div>
@@ -35,12 +35,12 @@ export function BillsList({ bills }: { bills: UpcomingBill[] }) {
           Nenhuma conta em aberto com vencimento.
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-border-subtle">
+        <ul className="mt-4 divide-y divide-border-subtle">
           {bills.map((bill) => (
-            <li key={bill.id} className="flex items-start justify-between gap-3 py-3">
+            <li key={bill.id} className="flex items-start justify-between gap-4 py-4">
               <div className="min-w-0">
-                <p className="text-body-sm text-text-primary">{bill.description}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-body-md text-text-primary">{bill.description}</p>
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="label-mono">{formatIsoDateShort(bill.dueOn)}</span>
                   <span
                     className={`label-mono ${bill.urgency === "vencida" ? "text-error" : ""}`}
@@ -52,14 +52,14 @@ export function BillsList({ bills }: { bills: UpcomingBill[] }) {
                   </span>
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap font-mono text-body-sm text-text-primary">
+              <span className="shrink-0 whitespace-nowrap text-body-sm font-semibold tabular-nums text-text-primary">
                 {formatCentsRange(bill.amountMinCents, bill.amountMaxCents)}
               </span>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-body-sm text-text-secondary">
+      <p className="mt-5 text-body-sm text-text-secondary">
         Ordem: vencidas primeiro, depois as mais próximas. Valores de contas com faixa vão
         de mínimo a máximo.
       </p>

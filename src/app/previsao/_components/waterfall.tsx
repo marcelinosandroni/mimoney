@@ -32,11 +32,11 @@ export function Waterfall({ bars }: { bars: WaterfallBar[] }) {
   return (
     <section className="card" aria-labelledby="waterfall-heading">
       <p className="label-mono">waterfall</p>
-      <h2 id="waterfall-heading" className="mt-1 text-headline-sm">
+      <h2 id="waterfall-heading" className="mt-2 text-headline-sm">
         Do disponível ao total de 31/12
       </h2>
 
-      <ol className="mt-5 flex flex-col gap-4">
+      <ol className="mt-6 flex flex-col gap-5">
         {bars.map((bar) => {
           const width = ((bar.endCents - bar.startCents) / scale) * 100;
           const isTotal = bar.kind === "total";
@@ -44,18 +44,18 @@ export function Waterfall({ bars }: { bars: WaterfallBar[] }) {
             <li key={bar.key}>
               <div className="flex items-baseline justify-between gap-3">
                 <span
-                  className={`text-body-sm ${
+                  className={`text-body-md ${
                     isTotal ? "font-semibold text-text-primary" : "text-text-secondary"
                   }`}
                 >
                   {bar.label}
                 </span>
                 <span
-                  className={`whitespace-nowrap font-mono text-body-sm ${
+                  className={`whitespace-nowrap text-body-sm font-semibold tabular-nums ${
                     bar.kind === "out"
                       ? "text-error"
                       : isTotal
-                        ? "font-semibold text-primary"
+                        ? "text-primary"
                         : bar.kind === "card"
                           ? "text-text-secondary"
                           : "text-text-primary"
@@ -64,9 +64,9 @@ export function Waterfall({ bars }: { bars: WaterfallBar[] }) {
                   {barValue(bar)}
                 </span>
               </div>
-              <div className="relative mt-1 h-3 w-full overflow-hidden rounded-sm bg-surface-container-high">
+              <div className="relative mt-2 h-2.5 w-full overflow-hidden rounded bg-surface-container-high">
                 <div
-                  className={`absolute inset-y-0 rounded-sm ${FILL[bar.kind]}`}
+                  className={`absolute inset-y-0 rounded ${FILL[bar.kind]}`}
                   style={{
                     left: pct(bar.startCents),
                     width: width > 0 ? `${Math.max(0.5, width)}%` : "0%",
@@ -78,7 +78,7 @@ export function Waterfall({ bars }: { bars: WaterfallBar[] }) {
         })}
       </ol>
 
-      <p className="mt-4 text-body-sm text-text-secondary">
+      <p className="mt-5 text-body-sm text-text-secondary">
         Barras na mesma escala em reais. Saídas em vermelho, entradas em verde claro e
         cartões em barra própria — cartões não somam no dinheiro.
       </p>

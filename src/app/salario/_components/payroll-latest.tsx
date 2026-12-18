@@ -23,9 +23,13 @@ function Line({
         ? "text-primary"
         : "text-text-secondary";
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-border-subtle py-1.5">
+    <div className="flex items-baseline justify-between gap-4 border-b border-border-subtle py-2.5">
       <dt className="text-body-sm text-text-secondary">{label}</dt>
-      <dd className={`font-mono text-body-sm ${toneClass}`}>{value}</dd>
+      <dd
+        className={`whitespace-nowrap text-body-sm font-semibold tabular-nums ${toneClass}`}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
@@ -39,10 +43,10 @@ export function PayrollLatest({ run }: { run: PayrollRunRow | undefined }) {
     return (
       <section className="card" aria-labelledby="payroll-latest-heading">
         <p className="label-mono">último cálculo</p>
-        <h2 id="payroll-latest-heading" className="mt-1 text-headline-sm">
+        <h2 id="payroll-latest-heading" className="mt-2 text-headline-sm">
           Nenhum run salvo ainda
         </h2>
-        <p className="mt-2 text-body-sm text-text-secondary">
+        <p className="mt-3 text-body-md text-text-secondary">
           Use o formulário com os padrões do holerite de 31/12 para calcular o líquido (R$
           2.422,93) e gravar o primeiro run.
         </p>
@@ -61,10 +65,10 @@ export function PayrollLatest({ run }: { run: PayrollRunRow | undefined }) {
 
   return (
     <section className="card" aria-labelledby="payroll-latest-heading">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="label-mono">último cálculo · competência</p>
-          <h2 id="payroll-latest-heading" className="mt-1 text-headline-sm">
+          <h2 id="payroll-latest-heading" className="mt-2 text-headline-sm">
             Líquido {formatCompetence(run.competence)} · {formatCents(run.netCents)}
           </h2>
         </div>
@@ -73,7 +77,7 @@ export function PayrollLatest({ run }: { run: PayrollRunRow | undefined }) {
         </Badge>
       </div>
 
-      <dl className="mt-4">
+      <dl className="mt-6">
         <Line label="Salário bruto" value={formatCents(run.grossCents)} tone="primary" />
         {deductionItems.map((item) => (
           <Line
@@ -92,7 +96,7 @@ export function PayrollLatest({ run }: { run: PayrollRunRow | undefined }) {
       </dl>
 
       {run.detail ? (
-        <p className="mt-3 text-body-sm text-text-secondary">
+        <p className="mt-5 text-body-sm text-text-secondary">
           Base IRRF {formatCents(run.detail.irrfBaseCents)} · base INSS{" "}
           {formatCents(run.detail.inssBaseCents)} · IRRF{" "}
           {(run.detail.irrfRateBps / 100).toLocaleString("pt-BR", {

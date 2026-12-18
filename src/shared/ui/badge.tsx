@@ -11,11 +11,11 @@ import { cn } from "@/shared/lib/cn";
  * competes with it.
  */
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-sm border font-mono text-label-mono font-semibold uppercase tracking-[0.06em] leading-4 px-2 py-1",
+  "inline-flex items-center gap-1.5 rounded border font-mono text-label-mono font-semibold uppercase tracking-[0.08em] leading-4 px-2.5 py-1",
   {
     variants: {
       variant: {
-        quiet: "border-border-subtle bg-surface-raised text-text-secondary",
+        quiet: "border-border-subtle bg-surface-overlay text-text-secondary",
         outline: "border-border-prominent bg-transparent text-text-primary",
         accent: "border-transparent bg-primary-container text-on-primary-container",
         live: "border-transparent bg-secondary-container text-on-secondary-container",

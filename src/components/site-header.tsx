@@ -5,50 +5,45 @@
  * system (domain-neutral), and this is app chrome — it names the product and
  * the routes, which only this app knows. SDD/ARCHITECTURE.md §2.
  *
- * Sticky and translucent on purpose: on a page as short as a landing page it
- * is mostly furniture, but the visitor who scrolls must always see the way
- * into the app. Dark only — no theme control, because there is only one
- * palette (Matrix).
+ * Same rail as the portfolio: extrabold wordmark with the lime period, mono
+ * uppercase nav links, quiet bordered CTA. On a phone the nav scrolls on its
+ * own row below the brand so the CTA always fits. Dark only — no theme
+ * control, because there is only one palette (Matrix).
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border-subtle bg-surface-raised/80 backdrop-blur-xl">
-      <div className="container-grid flex h-14 items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 border-b border-border-subtle bg-surface-base/85 backdrop-blur-xl">
+      <div className="container-grid flex flex-wrap items-center gap-x-3 gap-y-1 py-2 md:h-16 md:flex-nowrap md:py-0">
         <a
           href="/"
-          className="tap-target flex items-center gap-2 font-mono text-sm font-semibold text-text-primary"
+          className="tap-target shrink-0 text-2xl font-extrabold leading-none tracking-tight text-text-primary md:text-headline-lg"
         >
-          <span className="text-primary" aria-hidden="true">
-            {">_"}
-          </span>
-          MiMoney
+          MiMoney<span className="text-primary">.</span>
         </a>
 
-        {/*
-          The nav scrolls instead of wrapping on a phone: labels plus the brand
-          and the CTA do not fit 390px, and a second row would double the
-          header height. The mask fade says "there is more".
-        */}
+        <div className="ml-auto shrink-0 md:order-last">
+          <a
+            href="/login"
+            className="btn-secondary tap-target whitespace-nowrap px-4 text-body-sm"
+          >
+            Abrir app
+          </a>
+        </div>
+
         <nav
           aria-label="Principal"
-          className="nav-scroller flex items-center gap-1 overflow-x-auto"
+          className="nav-scroller order-last -mx-1 flex w-full min-w-0 items-center gap-1 overflow-x-auto px-1 md:order-none md:w-auto md:flex-1 md:justify-center md:gap-2"
         >
           {NAV.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="btn-ghost tap-target whitespace-nowrap"
+              className="btn-ghost tap-target min-w-11 shrink-0 whitespace-nowrap"
             >
               {item.label}
             </a>
           ))}
         </nav>
-
-        <div className="flex items-center gap-1">
-          <a href="/login" className="btn-secondary tap-target whitespace-nowrap">
-            Abrir app
-          </a>
-        </div>
       </div>
     </header>
   );

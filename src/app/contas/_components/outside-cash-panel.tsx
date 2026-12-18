@@ -10,20 +10,20 @@ export function OutsideCashPanelView({ panel }: { panel: OutsideCashPanel }) {
   return (
     <section
       id="fora-do-caixa"
-      className="card mt-8 border-dashed border-border-prominent"
+      className="card mt-10 border-dashed border-border-prominent"
       aria-labelledby="fora-caixa-heading"
       data-outside-cash="panel"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="label-mono flex items-center gap-2">
+          <p className="kicker">
             <span className="status-dot" aria-hidden="true" />
             fora do caixa · regra §3.8
           </p>
-          <h2 id="fora-caixa-heading" className="mt-1 text-headline-sm">
+          <h2 id="fora-caixa-heading" className="mt-2 text-headline-sm">
             Compromissos fora do caixa
           </h2>
-          <p className="mt-2 max-w-2xl text-body-sm text-text-secondary">
+          <p className="mt-3 max-w-2xl text-body-md text-text-secondary">
             Bloqueados/retidos, calotes assumidos, condicional do carro em garantia e
             recebível do Leandro. Estes valores ficam em painel próprio e{" "}
             <strong className="text-text-primary">
@@ -32,16 +32,16 @@ export function OutsideCashPanelView({ panel }: { panel: OutsideCashPanel }) {
             .
           </p>
         </div>
-        <span className="chip whitespace-nowrap border-error/40 text-error">
+        <span className="chip whitespace-nowrap border-error/50 text-error">
           não entra no saldo
         </span>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
         {panel.groups.map((group) => (
           <article
             key={group.key}
-            className="rounded-lg border border-border-subtle bg-surface-overlay p-4"
+            className="rounded-xl border border-border-subtle bg-surface-overlay p-4"
             aria-labelledby={`outside-${group.key}-heading`}
             data-outside-cash={group.key}
           >
@@ -52,23 +52,25 @@ export function OutsideCashPanelView({ panel }: { panel: OutsideCashPanel }) {
               >
                 {group.label}
               </h3>
-              <span className="whitespace-nowrap font-mono text-body-sm text-text-primary">
+              <span className="whitespace-nowrap text-body-sm font-semibold tabular-nums text-text-primary">
                 {formatCentsRange(group.minCents, group.maxCents)}
               </span>
             </div>
-            <p className="mt-1 text-body-sm text-text-secondary">{group.hint}</p>
+            <p className="mt-1.5 text-body-sm text-text-secondary">{group.hint}</p>
 
-            <ul className="mt-3 divide-y divide-border-subtle">
+            <ul className="mt-4 divide-y divide-border-subtle">
               {group.items.map((item) => (
-                <li key={item.key} className="py-3">
+                <li key={item.key} className="py-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="text-body-sm text-text-primary">{item.label}</p>
-                    <span className="shrink-0 whitespace-nowrap font-mono text-body-sm text-text-primary">
+                    <p className="text-body-md font-medium text-text-primary">
+                      {item.label}
+                    </p>
+                    <span className="shrink-0 whitespace-nowrap text-body-sm font-semibold tabular-nums text-text-primary">
                       {formatCentsRange(item.amountMinCents, item.amountMaxCents)}
                     </span>
                   </div>
                   <p className="mt-1 text-body-sm text-text-secondary">{item.detail}</p>
-                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] leading-4 text-text-secondary">
+                  <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 label-mono">
                     <span>
                       {item.source === "plano"
                         ? "fonte: plano §3.8"
@@ -88,16 +90,16 @@ export function OutsideCashPanelView({ panel }: { panel: OutsideCashPanel }) {
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-border-subtle pt-3">
-        <p className="font-mono text-body-sm text-text-secondary">
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-t border-border-subtle pt-4">
+        <p className="text-body-sm text-text-secondary">
           total fora do caixa (informativo){" "}
-          <span className="text-text-primary">
+          <span className="font-semibold tabular-nums text-text-primary">
             {formatCentsRange(panel.minCents, panel.maxCents)}
           </span>
         </p>
       </div>
 
-      <p className="mt-2 text-body-sm text-text-secondary">
+      <p className="mt-3 text-body-sm text-text-secondary">
         {panel.hasStaticItems
           ? "Itens marcados como plano §3.8 não têm bill equivalente no banco (ou o valor da bill diverge do total bloqueado): são os valores conhecidos do plano, painel estático até modelagem própria. "
           : ""}

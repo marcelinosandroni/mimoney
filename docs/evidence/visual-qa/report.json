@@ -1,6 +1,6 @@
 {
   "baseUrl": "http://localhost:3100",
-  "generatedAt": "2026-12-18T13:27:00.598Z",
+  "generatedAt": "2026-12-18T13:50:54.850Z",
   "routes": [
     {
       "route": "/",
@@ -19,8 +19,10 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 337,
+      "smallText": [
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 354,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -41,7 +43,10 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
+      "smallText": [
+        "P.kicker 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
       "elements": 1654,
       "consoleErrors": [],
       "badResponses": []
@@ -63,8 +68,15 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 291,
+      "smallText": [
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.text-right 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 287,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -85,8 +97,10 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 129,
+      "smallText": [
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 134,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -323,7 +337,7 @@
         "SPAN. 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 1869,
+      "elements": 1868,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -344,8 +358,11 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 276,
+      "smallText": [
+        "P.kicker 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 281,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -366,8 +383,17 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 822,
+      "smallText": [
+        "P.kicker 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH. 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 916,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -388,8 +414,8 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 342,
+      "smallText": [],
+      "elements": 349,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -410,7 +436,17 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
+      "smallText": [
+        "P.kicker 11px",
+        "TH.pr-4 11px",
+        "TH.pr-4 11px",
+        "TH.pr-4 11px",
+        "TH.pr-4 11px",
+        "TH.pr-4 11px",
+        "TH.pr-4 text-right 11px",
+        "TH.text-right 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
       "elements": 1654,
       "consoleErrors": [],
       "badResponses": []
@@ -432,8 +468,15 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": ["SPAN.matrix-notice__label 11px"],
-      "elements": 291,
+      "smallText": [
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.text-right 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 287,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -469,16 +512,7 @@
       "scrollWidth": 1440,
       "clientWidth": 1440,
       "innerWidth": 1440,
-      "offenders": [
-        "FORM.mt-2 grid gap-3 rounded-md border border-border-subtle bg-su",
-        "P.text-body-sm text-text-secondary",
-        "SPAN.text-text-primary",
-        "DIV.grid gap-3 sm:grid-cols-2",
-        "DIV.",
-        "LABEL.field-label",
-        "SELECT.field",
-        "DIV."
-      ],
+      "offenders": [],
       "blueViolations": [],
       "neutralAdvisories": [],
       "contrastFindings": [],
@@ -701,7 +735,7 @@
         "SPAN. 11px",
         "SPAN.matrix-notice__label 11px"
       ],
-      "elements": 1869,
+      "elements": 1868,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -722,8 +756,18 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 276,
+      "smallText": [
+        "P.kicker 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.pr-3 text-right 11px",
+        "TH.text-right 11px",
+        "SPAN.matrix-notice__label 11px"
+      ],
+      "elements": 281,
       "consoleErrors": [],
       "badResponses": []
     },
@@ -744,8 +788,16 @@
       "contrastCount": 0,
       "smallTargets": [],
       "smallTargetsCount": 0,
-      "smallText": [],
-      "elements": 822,
+      "smallText": [
+        "P.kicker 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH.pr-3 11px",
+        "TH. 11px"
+      ],
+      "elements": 911,
       "consoleErrors": [],
       "badResponses": []
     }

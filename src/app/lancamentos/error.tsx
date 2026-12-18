@@ -8,10 +8,12 @@ export default function LancamentosError({
   reset: () => void;
 }) {
   return (
-    <main className="container-grid py-10 lg:py-14">
+    <main className="container-grid py-12 lg:py-20">
       <p className="label-mono">erro</p>
-      <h1 className="mt-3 text-headline-lg">Não foi possível carregar os lançamentos</h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
+        Não foi possível carregar os lançamentos
+      </h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         O banco de dados não respondeu como esperado. Tente novamente; se persistir,
         verifique a conexão com o Supabase.
       </p>

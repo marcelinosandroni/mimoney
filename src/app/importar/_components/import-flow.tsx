@@ -53,9 +53,11 @@ function Stat({
           ? "text-text-secondary"
           : "text-text-primary";
   return (
-    <div className="rounded-md border border-border-subtle bg-surface-raised px-3 py-2">
+    <div className="rounded-lg border border-border-subtle bg-surface-overlay/60 px-3 py-2.5">
       <dt className="label-mono">{label}</dt>
-      <dd className={`mt-1 font-mono text-headline-sm ${toneClass}`}>{value}</dd>
+      <dd className={`mt-1.5 text-headline-sm font-semibold tabular-nums ${toneClass}`}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -72,55 +74,48 @@ function SampleTable({ rows }: { rows: PreviewRow[] }) {
   return (
     <>
       <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full border-collapse text-left">
+        <table className="data-table">
           <thead>
             <tr className="border-b border-border-prominent">
-              <th scope="col" className="label-mono py-2 pr-3">
+              <th scope="col" className="pr-3">
                 Linha
               </th>
-              <th scope="col" className="label-mono py-2 pr-3">
+              <th scope="col" className="pr-3">
                 Data
               </th>
-              <th scope="col" className="label-mono py-2 pr-3">
+              <th scope="col" className="pr-3">
                 Descrição
               </th>
-              <th scope="col" className="label-mono py-2 pr-3">
+              <th scope="col" className="pr-3">
                 Categoria
               </th>
-              <th scope="col" className="label-mono py-2 pr-3 text-right">
+              <th scope="col" className="pr-3 text-right">
                 Valor
               </th>
-              <th scope="col" className="label-mono py-2">
-                Situação
-              </th>
+              <th scope="col">Situação</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr
-                key={`${row.sourceRow}-${row.status}`}
-                className="border-b border-border-subtle"
-              >
-                <td className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm text-text-secondary">
+              <tr key={`${row.sourceRow}-${row.status}`}>
+                <td className="whitespace-nowrap pr-3 font-mono text-body-sm text-text-secondary">
                   {row.sourceRow}
                 </td>
-                <td className="whitespace-nowrap py-2 pr-3 font-mono text-body-sm text-text-secondary">
+                <td className="whitespace-nowrap pr-3 font-mono text-body-sm text-text-secondary">
                   {formatIsoDate(row.occurredOn)}
                 </td>
-                <td className="max-w-sm py-2 pr-3 text-body-sm text-text-primary">
+                <td className="max-w-sm pr-3 text-body-md text-text-primary">
                   <span className="break-words">{row.description}</span>
                 </td>
-                <td className="py-2 pr-3 text-body-sm text-text-secondary">
-                  {row.category}
-                </td>
+                <td className="pr-3 text-body-sm text-text-secondary">{row.category}</td>
                 <td
-                  className={`whitespace-nowrap py-2 pr-3 text-right font-mono text-body-sm ${
+                  className={`whitespace-nowrap pr-3 text-right text-body-sm font-semibold tabular-nums ${
                     row.direction === "in" ? "text-primary" : "text-error"
                   }`}
                 >
                   {row.direction === "in" ? "+" : "−"} {formatCents(row.amountCents)}
                 </td>
-                <td className="whitespace-nowrap py-2">
+                <td className="whitespace-nowrap">
                   <SampleStatus row={row} />
                 </td>
               </tr>
@@ -133,24 +128,24 @@ function SampleTable({ rows }: { rows: PreviewRow[] }) {
         {rows.map((row) => (
           <li
             key={`${row.sourceRow}-${row.status}`}
-            className="rounded-lg border border-border-subtle bg-surface-raised p-3"
+            className="rounded-xl border border-border-subtle bg-surface-overlay/40 p-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="label-mono">
                   linha {row.sourceRow} · {formatIsoDate(row.occurredOn)}
                 </p>
-                <p className="mt-1 break-words text-body-sm text-text-primary">
+                <p className="mt-1.5 break-words text-body-md text-text-primary">
                   {row.description}
                 </p>
-                <p className="mt-0.5 break-words text-body-sm text-text-secondary">
+                <p className="mt-1 break-words text-body-sm text-text-secondary">
                   {row.category}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <SampleStatus row={row} />
                 <span
-                  className={`whitespace-nowrap font-mono text-body-sm ${
+                  className={`whitespace-nowrap text-body-sm font-semibold tabular-nums ${
                     row.direction === "in" ? "text-primary" : "text-error"
                   }`}
                 >
@@ -196,7 +191,7 @@ function PreviewSection({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="label-mono">prévia</p>
-            <h2 id="previa-heading" className="mt-1 text-headline-sm">
+            <h2 id="previa-heading" className="mt-2 text-headline-sm">
               {filename}
             </h2>
           </div>
@@ -205,25 +200,25 @@ function PreviewSection({
           </p>
         </div>
 
-        <dl className="mt-4 grid grid-cols-3 gap-3">
+        <dl className="mt-6 grid grid-cols-3 gap-3">
           <Stat label="Linhas" value={preview.lines} />
           <Stat label="Novas" value={preview.newCount} tone="primary" />
           <Stat label="Duplicadas" value={preview.duplicateCount} tone="muted" />
         </dl>
 
-        <p className="mt-3 text-body-sm text-text-secondary">
+        <p className="mt-5 text-body-sm text-text-secondary">
           Dedupe por <span className="font-mono">external_hash</span> (sha256 da data,
           estabelecimento, tipo, valor em centavos, categoria, detalhe e cartão). Amostra
           das primeiras {preview.sample.length}{" "}
           {preview.sample.length === 1 ? "linha" : "linhas"}:
         </p>
 
-        <div className="mt-3">
+        <div className="mt-5">
           <SampleTable rows={preview.sample} />
         </div>
 
         {preview.newCount === 0 ? (
-          <p className="mt-4 rounded-sm border border-border-prominent bg-surface-raised px-3 py-2 text-body-sm text-text-secondary">
+          <p className="mt-5 rounded-lg border border-border-prominent bg-surface-overlay/60 px-4 py-3 text-body-sm text-text-secondary">
             Todas as linhas já estão no banco. Confirmar não insere nada: o lote fica
             registrado com 0 inseridas e {preview.duplicateCount}{" "}
             {preview.duplicateCount === 1 ? "duplicada" : "duplicadas"}.
@@ -232,7 +227,7 @@ function PreviewSection({
 
         <form
           action={confirmFormAction}
-          className="mt-4 flex flex-wrap items-center gap-3"
+          className="mt-6 flex flex-wrap items-center gap-3"
         >
           <input type="hidden" name="conteudo" value={csv} />
           <input type="hidden" name="source" value={source} />
@@ -247,7 +242,7 @@ function PreviewSection({
         {confirmState.status === "error" && confirmState.message ? (
           <p
             role="alert"
-            className="mt-4 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+            className="mt-5 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           >
             {confirmState.message}
           </p>
@@ -268,7 +263,7 @@ function ReportSection({ report }: { report: ImportRunReport }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="label-mono">relatório do lote</p>
-          <h2 id="relatorio-heading" className="mt-1 text-headline-sm">
+          <h2 id="relatorio-heading" className="mt-2 text-headline-sm">
             {report.filename}
           </h2>
         </div>
@@ -278,7 +273,7 @@ function ReportSection({ report }: { report: ImportRunReport }) {
         </p>
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Linhas" value={report.lines} />
         <Stat label="Inseridas" value={report.imported} tone="primary" />
         <Stat label="Duplicadas" value={report.duplicates} tone="muted" />
@@ -289,7 +284,7 @@ function ReportSection({ report }: { report: ImportRunReport }) {
         />
       </dl>
 
-      <dl className="mt-4 grid gap-2 text-body-sm sm:grid-cols-2">
+      <dl className="mt-6 grid gap-3 text-body-sm sm:grid-cols-2">
         <div>
           <dt className="label-mono">Arquivo</dt>
           <dd className="mt-0.5 break-words text-text-secondary">{report.filename}</dd>
@@ -305,7 +300,7 @@ function ReportSection({ report }: { report: ImportRunReport }) {
       {report.imported === 0 &&
       report.duplicates === report.lines &&
       report.errors.length === 0 ? (
-        <p className="mt-4 rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-body-sm text-primary">
+        <p className="mt-5 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-body-sm text-primary">
           Reimportação idempotente: 0 inseridas, {report.duplicates}{" "}
           {report.duplicates === 1 ? "duplicada" : "duplicadas"} — nada foi duplicado no
           banco.
@@ -313,13 +308,13 @@ function ReportSection({ report }: { report: ImportRunReport }) {
       ) : null}
 
       {report.errors.length > 0 ? (
-        <div className="mt-4">
+        <div className="mt-5">
           <p className="label-mono text-error">erros ({report.errors.length})</p>
           <ul className="mt-2 flex flex-col gap-1">
             {report.errors.map((message) => (
               <li
                 key={message}
-                className="break-words rounded-sm border border-error/40 bg-error/10 px-3 py-2 font-mono text-body-sm text-error"
+                className="break-words rounded-lg border border-error/40 bg-error/10 px-4 py-3 font-mono text-body-sm text-error"
               >
                 {message}
               </li>
@@ -328,7 +323,7 @@ function ReportSection({ report }: { report: ImportRunReport }) {
         </div>
       ) : null}
 
-      <div className="mt-5 border-t border-border-subtle pt-4">
+      <div className="mt-6 border-t border-border-subtle pt-5">
         <p className="label-mono">conciliação de contas (§3.14)</p>
         {report.reconciled.length > 0 ? (
           <ul className="mt-2 divide-y divide-border-subtle">
@@ -384,16 +379,16 @@ export function ImportFlow() {
     <div className="flex flex-col gap-6">
       <section className="card" aria-labelledby="upload-heading">
         <p className="label-mono">passo 1</p>
-        <h2 id="upload-heading" className="mt-1 text-headline-sm">
+        <h2 id="upload-heading" className="mt-2 text-headline-sm">
           Enviar extrato CSV
         </h2>
-        <p className="mt-2 text-body-sm text-text-secondary">
+        <p className="mt-3 text-body-sm text-text-secondary">
           Envie o arquivo do Caixa ou do Alelo, ou cole o conteúdo. O tipo é detectado
           pelo cabeçalho (coluna <span className="font-mono">cartao</span> = Alelo); a
           prévia não grava nada.
         </p>
 
-        <form action={previewFormAction} className="mt-4 grid gap-4">
+        <form action={previewFormAction} className="mt-6 grid gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="import-tipo" className="field-label">
@@ -415,7 +410,7 @@ export function ImportFlow() {
                 name="arquivo"
                 type="file"
                 accept=".csv,text/csv"
-                className="field file:mr-3 file:rounded-sm file:border-0 file:bg-primary/15 file:px-2 file:py-1 file:font-mono file:text-body-sm file:text-primary"
+                className="field file:mr-3 file:rounded file:border-0 file:bg-primary/15 file:px-2 file:py-1 file:font-mono file:text-body-sm file:text-primary"
               />
             </div>
           </div>
@@ -462,7 +457,7 @@ export function ImportFlow() {
         {previewState.status === "error" && previewState.message ? (
           <p
             role="alert"
-            className="mt-4 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+            className="mt-5 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           >
             {previewState.message}
           </p>

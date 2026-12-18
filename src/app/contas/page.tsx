@@ -45,15 +45,15 @@ export default function ContasPage({ searchParams }: ContasPageProps) {
 function ContasFallback() {
   return (
     <main
-      className="container-grid py-10 lg:py-14"
+      className="container-grid py-12 lg:py-20"
       aria-busy="true"
       aria-label="Carregando contas"
     >
       <div className="h-4 w-28 animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-4 h-10 w-64 animate-pulse rounded-sm bg-surface-raised" />
+      <div className="mt-5 h-10 w-64 animate-pulse rounded-sm bg-surface-raised" />
       <div className="mt-8 h-10 w-full animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-4 h-56 w-full animate-pulse rounded-lg bg-surface-raised" />
-      <div className="mt-4 h-56 w-full animate-pulse rounded-lg bg-surface-raised" />
+      <div className="mt-4 h-56 w-full animate-pulse rounded-xl bg-surface-raised" />
+      <div className="mt-4 h-56 w-full animate-pulse rounded-xl bg-surface-raised" />
     </main>
   );
 }
@@ -84,13 +84,15 @@ async function ContasContent({ searchParams }: ContasPageProps) {
       : `Status: ${STATUS_META[filter.status].label}`;
 
   return (
-    <main className="container-grid py-10 lg:py-14">
-      <p className="label-mono flex items-center gap-2">
+    <main className="container-grid py-12 lg:py-20">
+      <p className="kicker">
         <span className="status-dot" aria-hidden="true" />
         contas · dívidas
       </p>
-      <h1 className="mt-3 text-headline-lg">Contas e dívidas</h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
+        Contas e dívidas
+      </h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         {view.total} títulos agrupados por status e ordenados por prioridade (P1 primeiro)
         e vencimento. Bloqueados, calotes, condicional e recebível do Leandro ficam no
         painel fora do caixa e não entram no saldo.
@@ -124,7 +126,7 @@ async function ContasContent({ searchParams }: ContasPageProps) {
           data-pay-flash={flash.paidBillId}
           className="card mt-4 border-primary/50"
         >
-          <p className="label-mono flex items-center gap-2">
+          <p className="kicker">
             <span className="status-dot" aria-hidden="true" />
             pagamento registrado
           </p>

@@ -7,7 +7,7 @@ import { BILL_STATUS_ORDER, type ContasView, STATUS_META } from "../_lib/view";
 export function ContasStatusFilters({ view }: { view: ContasView }) {
   const active = view.filter.status;
   return (
-    <nav aria-label="Filtrar contas por status" className="mt-4 flex flex-wrap gap-2">
+    <nav aria-label="Filtrar contas por status" className="mt-6 flex flex-wrap gap-2">
       <a
         href="/contas"
         aria-current={active === undefined ? "page" : undefined}

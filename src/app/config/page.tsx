@@ -44,14 +44,14 @@ export default function ConfigPage({ searchParams }: ConfigPageProps) {
 function ConfigFallback() {
   return (
     <main
-      className="container-grid py-10 lg:py-14"
+      className="container-grid py-12 lg:py-20"
       aria-busy="true"
       aria-label="Carregando configuração"
     >
       <div className="h-4 w-28 animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-4 h-10 w-72 animate-pulse rounded-sm bg-surface-raised" />
-      <div className="mt-8 h-56 w-full animate-pulse rounded-lg bg-surface-raised" />
-      <div className="mt-4 h-64 w-full animate-pulse rounded-lg bg-surface-raised" />
+      <div className="mt-5 h-10 w-72 animate-pulse rounded-sm bg-surface-raised" />
+      <div className="mt-8 h-56 w-full animate-pulse rounded-xl bg-surface-raised" />
+      <div className="mt-4 h-64 w-full animate-pulse rounded-xl bg-surface-raised" />
     </main>
   );
 }
@@ -63,10 +63,12 @@ async function ConfigContent({ searchParams }: ConfigPageProps) {
   const data = await loadConfigData(owner.id);
 
   return (
-    <main className="container-grid py-10 lg:py-14">
-      <p className="label-mono">configuração</p>
-      <h1 className="mt-3 text-headline-lg">Configurações e MCP</h1>
-      <p className="mt-2 max-w-2xl text-body-md text-text-secondary">
+    <main className="container-grid py-12 lg:py-20">
+      <p className="kicker">configuração</p>
+      <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
+        Configurações e MCP
+      </h1>
+      <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
         Ajuste contas e categorias, crie ou revogue tokens do servidor MCP e consulte a
         documentação das tools — tudo sob a mesma sessão e as mesmas regras do app.
       </p>
@@ -78,15 +80,15 @@ async function ConfigContent({ searchParams }: ConfigPageProps) {
           role={flash.tone === "ok" ? "status" : "alert"}
           className={
             flash.tone === "ok"
-              ? "mt-4 rounded-sm border border-primary/40 bg-primary/10 px-3 py-2 text-body-sm text-primary"
-              : "mt-4 rounded-sm border border-error/40 bg-error/10 px-3 py-2 text-body-sm text-error"
+              ? "mt-6 rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-body-sm text-primary"
+              : "mt-6 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-body-sm text-error"
           }
         >
           {flash.message}
         </p>
       ) : null}
 
-      <div className="mt-6 flex flex-col gap-6">
+      <div className="mt-10 flex flex-col gap-6">
         <AccountsPanel accounts={data.accounts} error={data.accountsError} />
         <CategoriesPanel categories={data.categories} error={data.categoriesError} />
         <TokensPanel tokens={data.tokens} error={data.tokensError} />

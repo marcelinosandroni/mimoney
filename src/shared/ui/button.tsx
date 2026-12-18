@@ -10,12 +10,14 @@ import { cn } from "@/shared/lib/cn";
  * See SDD/stacks/shadcn.md.
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary hover:bg-primary-dim",
-        secondary: "bg-secondary text-on-secondary hover:bg-secondary-dim",
+        primary:
+          "bg-primary text-on-primary shadow-[0_10px_30px_-12px_rgba(57,255,122,0.45)] hover:bg-primary-dim active:scale-[0.98]",
+        secondary:
+          "border border-border-subtle bg-surface-overlay text-text-primary hover:border-text-secondary",
         ghost: "text-text-primary hover:bg-surface-container-low",
       },
       size: {

@@ -19,23 +19,25 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   return (
     <main className="container-grid flex min-h-screen items-center justify-center py-16">
       <div className="w-full max-w-md">
-        <p className="label-mono flex items-center gap-2">
-          <span className="status-dot" />
+        <p className="status-pill">
+          <span className="status-dot" aria-hidden="true" />
           acesso restrito
         </p>
-        <h1 className="mt-3 text-headline-lg">Entrar no MiMoney</h1>
-        <p className="mt-2 text-body-md text-text-secondary">
+        <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight lg:text-headline-lg">
+          Entrar no MiMoney.
+        </h1>
+        <p className="mt-3 text-body-md text-text-secondary">
           Conta única do dono. Digite o e-mail cadastrado e enviamos um magic link para
           entrar, sem senha.
         </p>
 
-        <div className="card mt-6">
+        <div className="card mt-8">
           <Suspense fallback={<div className="h-40 animate-pulse" aria-hidden="true" />}>
             <LoginPanel searchParams={searchParams} />
           </Suspense>
         </div>
 
-        <a href="/" className="btn-ghost tap-target mt-4">
+        <a href="/" className="btn-ghost tap-target mt-6">
           {"<"} Voltar ao início
         </a>
       </div>
