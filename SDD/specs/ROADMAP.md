@@ -7,7 +7,7 @@
 > golden numbers, MCP read-only over the real ledger). Phases 4–7 finish the product.
 >
 > **Status:** 🎉 **v1.0.0 shipped (2026-12-18)** — all 8 phases closed, 44/44 tasks.
-> Production: <https://mimoney-orcin.vercel.app>. Open decision: custom domain (owner).
+> Production: <https://mimoney.marcelinosandroni.com> (custom domain on Vercel; legacy alias `mimoney-orcin.vercel.app` kept live).
 
 ## ✅ Closed
 

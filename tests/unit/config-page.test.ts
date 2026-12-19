@@ -47,8 +47,8 @@ describe("/config MCP docs (TASK-6.4)", () => {
     }
   });
 
-  it("points to the production endpoint mimoney-orcin.vercel.app — never mimoney.vercel.app", () => {
-    expect(MCP_ENDPOINT_URL).toBe("https://mimoney-orcin.vercel.app/api/mcp");
+  it("points to the production endpoint mimoney.marcelinosandroni.com — never mimoney.vercel.app", () => {
+    expect(MCP_ENDPOINT_URL).toBe("https://mimoney.marcelinosandroni.com/api/mcp");
 
     const allCopy = [
       MCP_ENDPOINT_URL,
@@ -59,7 +59,7 @@ describe("/config MCP docs (TASK-6.4)", () => {
 
     // Bare `mimoney.vercel.app` (a third-party domain) must never appear.
     expect(allCopy).not.toMatch(/(^|[^-\w])mimoney\.vercel\.app/);
-    expect(allCopy).toContain("https://mimoney-orcin.vercel.app/api/mcp");
+    expect(allCopy).toContain("https://mimoney.marcelinosandroni.com/api/mcp");
   });
 
   it("builds curl examples for tools/list and every tool with Bearer + JSON-RPC", () => {
@@ -72,7 +72,7 @@ describe("/config MCP docs (TASK-6.4)", () => {
       const curl = buildToolCurl(tool);
       expect(curl).toContain('"method":"tools/call"');
       expect(curl).toContain(`"name":"${tool.name}"`);
-      expect(curl).toContain("https://mimoney-orcin.vercel.app/api/mcp");
+      expect(curl).toContain("https://mimoney.marcelinosandroni.com/api/mcp");
     }
   });
 

@@ -28,7 +28,7 @@ describe("envSchema", () => {
     expect(
       envSchema.safeParse({
         ...validEnv,
-        NEXT_PUBLIC_SITE_URL: "https://mimoney-orcin.vercel.app",
+        NEXT_PUBLIC_SITE_URL: "https://mimoney.marcelinosandroni.com",
       }).success,
     ).toBe(true);
   });

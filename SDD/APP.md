@@ -33,7 +33,7 @@ Auth + RLS), Tailwind v4 + shadcn/ui, pnpm, Node 22 LTS, deploy on Vercel.
 - **Validation:** Zod (shared input/output schemas)
 - **Tests:** Vitest (unit/integration) + Playwright (E2E)
 - **Extra backend:** plain Node.js for the MCP stdio entrypoint (`pnpm mcp`); 14 MCP tools (5 read + 9 write)
-- **Deploy:** Vercel (`mimoney-orcin.vercel.app` — project `mimoney`, deployed from `main`), Supabase `sxepnbsjhcpapbjkfgao` `sa-east-1` (mimoney.vercel.app é de terceiro; domínio próprio pendente de decisão do dono — candidates: mimoney.com, mimoney.io, mimoney.finance, usemimoney.com.br)
+- **Deploy:** Vercel (`mimoney.marcelinosandroni.com` — project `mimoney`, deployed from `main`, DNS on Vercel nameservers; legacy alias `mimoney-orcin.vercel.app` also live), Supabase `sxepnbsjhcpapbjkfgao` `sa-east-1` (mimoney.vercel.app é de terceiro e nunca é usado)
 
 ---
 

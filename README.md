@@ -5,7 +5,7 @@
 > exposes **every** capability as an **MCP server** (`/api/mcp` + stdio) over the
 > same domain layer (`src/lib/domain/*`).
 >
-> **Production:** <https://mimoney-orcin.vercel.app> · **Version:** `v1.0.0`
+> **Production:** <https://mimoney.marcelinosandroni.com> · **Version:** `v1.0.0`
 
 Single-user (magic-link login + e-mail allowlist), pt-BR UI, **carbon** theme
 (dark-only — the default palette of the SDD kit and of the portfolio). Money is always **integer cents** (`bigint` in Postgres), dates use
@@ -84,7 +84,7 @@ pnpm dev                # http://localhost:3000  →  redirects to /login
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | anon key — RLS enforced, reads 0 rows without a session |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | MCP dispatcher, imports, seeds, health probe. Never import in client code |
 | `ALLOWED_EMAIL` | server | single-user allowlist: the only e-mail that can log in |
-| `NEXT_PUBLIC_SITE_URL` | public | canonical origin (`http://localhost:3000` locally, `https://mimoney-orcin.vercel.app` in production) |
+| `NEXT_PUBLIC_SITE_URL` | public | canonical origin (`http://localhost:3000` locally, `https://mimoney.marcelinosandroni.com` in production) |
 | `NODE_ENV` | — | `development` / `production` |
 
 MCP clients also read a **token** (`MIMONEY_MCP_TOKEN`, see below) — that is a
@@ -155,7 +155,7 @@ Rules that hold on every path:
 
 | Transport | How | Auth |
 | --- | --- | --- |
-| Streamable HTTP (production) | `POST https://mimoney-orcin.vercel.app/api/mcp` | `Authorization: Bearer *** |
+| Streamable HTTP (production) | `POST https://mimoney.marcelinosandroni.com/api/mcp` | `Authorization: Bearer *** |
 | stdio (local) | `pnpm mcp` — reads token from `FINANCEIRO_MCP_TOKEN` (fallback `MIMONEY_MCP_TOKEN`) | same token table |
 
 The HTTP endpoint is **stateless** (`POST` only; `GET`/`DELETE` → 405, no
@@ -229,7 +229,7 @@ Every call is a JSON-RPC 2.0 `POST` with two headers:
 
 ```bash
 export MIMONEY_MCP_TOKEN="mm_…"          # from pnpm mcp:token create
-export MIMONEY_MCP_URL="https://mimoney-orcin.vercel.app/api/mcp"
+export MIMONEY_MCP_URL="https://mimoney.marcelinosandroni.com/api/mcp"
 ```
 
 **initialize**
@@ -351,7 +351,7 @@ new `id`). `get_balance` returns to the previous value.
 ```yaml
 mcp_servers:
   mimoney:
-    url: "https://mimoney-orcin.vercel.app/api/mcp"
+    url: "https://mimoney.marcelinosandroni.com/api/mcp"
     headers:
       Authorization: "Bearer ${env:MIMONEY_MCP_TOKEN}"
     timeout: 60
@@ -386,7 +386,7 @@ pnpm test:e2e                                            # builds + starts the p
 
 - **Vercel** project `mimoney` (team `marcelinosandronis-projects`), framework
   Next.js, Node 22.x, git-connected to `main`.
-- **Production URL:** <https://mimoney-orcin.vercel.app>
+- **Production URL:** <https://mimoney.marcelinosandroni.com>
   (`/api/health` → `200 {"db":"ok"}`; `/api/mcp` → MCP endpoint).
 - **Last production deploy:** `dpl_9KvZAHTSYam6E52A7SF8jHHUZqeY` from commit
   `517627d` (2026-12-18); evidence in `docs/evidence/run-task-7.2/` and
@@ -394,11 +394,11 @@ pnpm test:e2e                                            # builds + starts the p
 - Env vars in Vercel (production/preview/development):
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAIL`, `NEXT_PUBLIC_SITE_URL`.
-- **Custom domain: pending owner decision.** `mimoney.vercel.app` belongs to a
-  third party (it redirects to another app); `mimoney.com.br` and `mimoney.app`
-  are taken. Candidates: `mimoney.com`, `mimoney.io`, `mimoney.finance`,
-  `usemimoney.com.br`. Nothing in the code assumes a custom domain —
-  `NEXT_PUBLIC_SITE_URL` is the single switch when the owner decides.
+- **Custom domain:** <https://mimoney.marcelinosandroni.com> — added to project
+  `mimoney` on Vercel (DNS on Vercel nameservers; TLS by Vercel). The legacy
+  production alias `mimoney-orcin.vercel.app` is kept live. `mimoney.vercel.app`
+  belongs to a third party (it redirects to another app) and is never used.
+  `NEXT_PUBLIC_SITE_URL` is the single switch for canonical origin.
 
 ## Project layout
 

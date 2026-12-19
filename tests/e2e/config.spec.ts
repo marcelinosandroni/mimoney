@@ -209,7 +209,7 @@ test.describe("Config `/config` (TASK-6.4)", () => {
       const docs = page.locator("#docs");
       await expect(docs).toBeVisible();
       await expect(docs).toContainText("5 read · 9 write · 14 tools");
-      await expect(docs).toContainText("https://mimoney-orcin.vercel.app/api/mcp");
+      await expect(docs).toContainText("https://mimoney.marcelinosandroni.com/api/mcp");
       const toolLists = docs.locator("ul");
       await expect(toolLists).toHaveCount(2);
       const readCards = toolLists.nth(0).locator(":scope > li");

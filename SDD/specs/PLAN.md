@@ -22,20 +22,20 @@
 > **All 8 phases (0–7) are closed — 44/44 tasks done.** Release tag `v1.0.0`.
 > Source: `/home/ec2-user/.hermes/shared/plans/mimoney-plan.md` §8 (v2).
 >
-> - **Production:** <https://mimoney-orcin.vercel.app> (Vercel project `mimoney`,
+> - **Production:** <https://mimoney.marcelinosandroni.com> (Vercel project `mimoney`,
 >   team `marcelinosandronis-projects`, deployed from `main`; last deploy
 >   `dpl_9KvZAHTSYam6E52A7SF8jHHUZqeY` from commit `517627d`, 2026-12-18).
 >   Supabase remote: 11/11 migrations matched (`supabase migration list --linked`).
 > - **Health:** `GET /api/health` → `200 {"db":"ok"}`.
 > - **Backend:** Supabase `mimoney` (`sxepnbsjhcpapbjkfgao`, `sa-east-1`), 11
 >   migrations + fixtures seeded (`pnpm import:fixtures`).
-> - **MCP:** `POST https://mimoney-orcin.vercel.app/api/mcp` — 14 tools (5 read +
+> - **MCP:** `POST https://mimoney.marcelinosandroni.com/api/mcp` — 14 tools (5 read +
 >   9 write); read token lists 5, write token lists 14; `get_balance(2026-12-18)`
 >   = `189256` (R$ 1.892,56).
-> - **⚠️ Open decision (owner): custom domain.** `mimoney.vercel.app` belongs to a
->   third party; `mimoney.com.br` and `mimoney.app` are taken. Candidates:
->   `mimoney.com`, `mimoney.io`, `mimoney.finance`, `usemimoney.com.br`. No code
->   assumes a custom domain — `NEXT_PUBLIC_SITE_URL` is the single switch.
+> - **Custom domain (owner): `mimoney.marcelinosandroni.com`** — Vercel project
+>   `mimoney`, DNS managed on Vercel nameservers; legacy alias
+>   `mimoney-orcin.vercel.app` kept live. `mimoney.vercel.app` belongs to a third
+>   party and is never used.
 >
 > Phase records: `SDD/specs/history/phases/phase-0…7-*.md`.
 > Feature history: `CHANGELOG.md`. Setup + MCP reference: `README.md`.

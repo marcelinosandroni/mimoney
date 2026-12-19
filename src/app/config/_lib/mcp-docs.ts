@@ -7,7 +7,7 @@
  * and the production URL.
  */
 
-export const MCP_ENDPOINT_URL = "https://mimoney-orcin.vercel.app/api/mcp";
+export const MCP_ENDPOINT_URL = "https://mimoney.marcelinosandroni.com/api/mcp";
 
 export const MCP_TOKEN_PLACEHOLDER = "$MIMONEY_MCP_TOKEN";
 

@@ -8,6 +8,11 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- **Custom domain: `https://mimoney.marcelinosandroni.com`.** Subdomain added to
+  Vercel project `mimoney` on the Vercel-managed DNS for `marcelinosandroni.com`
+  (TLS by Vercel); `NEXT_PUBLIC_SITE_URL` in production and all canonical/MCP
+  URLs in code, docs and tests now point to it. Legacy alias
+  `mimoney-orcin.vercel.app` stays live; `mimoney.vercel.app` remains third-party.
 - **Theme: Matrix → carbon.** The app now ships the **carbon** palette — the
   default of the design kit (`~/sdd-ai-stack/themes/carbon/tokens.css`) and of
   the portfolio — verbatim in `src/app/theme.css` (`#0a0d12` ground, `#11151c`
