@@ -8,6 +8,16 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Changed
 
+- **Magic link por ambiente (fix: sempre apontava para localhost).** A origem
+  do callback agora vem de `src/lib/auth/site-url.ts`:
+  `NEXT_PUBLIC_SITE_URL` → `VERCEL_ENV` (production =
+  `https://mimoney.marcelinosandroni.com`; preview/development =
+  `https://mimoney.dev.marcelinosandroni.com`) → `http://localhost:3000` apenas
+  em dev local fora da Vercel. Supabase Auth Site URL passou de
+  `http://localhost:3000` para o domínio de produção com Redirect URLs para
+  prod/dev/localhost. Domínio `mimoney.dev.marcelinosandroni.com` adicionado ao
+  projeto Vercel e apontado para deployment de preview (`NEXT_PUBLIC_SITE_URL`
+  de preview = dev). Callback `{base}/auth/callback?next=/`.
 - **Custom domain: `https://mimoney.marcelinosandroni.com`.** Subdomain added to
   Vercel project `mimoney` on the Vercel-managed DNS for `marcelinosandroni.com`
   (TLS by Vercel); `NEXT_PUBLIC_SITE_URL` in production and all canonical/MCP

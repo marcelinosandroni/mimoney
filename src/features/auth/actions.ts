@@ -1,10 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isAllowedEmail, normalizeEmail } from "@/lib/auth/allowlist";
 import { LOGIN_PATH, safeNextPath } from "@/lib/auth/routes";
+import { buildAuthCallbackUrl, resolveSiteUrl } from "@/lib/auth/site-url";
 import { env } from "@/lib/server/env";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
@@ -14,21 +14,6 @@ export interface LoginActionState {
 }
 
 const EmailSchema = z.object({ email: z.email() });
-
-/**
- * Origin for the magic-link callback. The request host wins so previews work;
- * `NEXT_PUBLIC_SITE_URL` is the fallback when a proxy strips Host.
- */
-async function resolveOrigin(): Promise<string> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  if (host) {
-    const isLocal = host.startsWith("localhost") || host.startsWith("127.0.0.1");
-    const proto = requestHeaders.get("x-forwarded-proto") ?? (isLocal ? "http" : "https");
-    return `${proto}://${host}`;
-  }
-  return env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-}
 
 /**
  * Public Server Action — every check happens here, never on the client.
@@ -51,14 +36,18 @@ export async function requestMagicLinkAction(
 
   const rawNext = formData.get("next");
   const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);
-  const origin = await resolveOrigin();
+  const siteUrl = resolveSiteUrl({
+    NEXT_PUBLIC_SITE_URL: env.NEXT_PUBLIC_SITE_URL,
+    VERCEL_ENV: env.VERCEL_ENV,
+    NODE_ENV: env.NODE_ENV,
+  });
 
   try {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
-        emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        emailRedirectTo: buildAuthCallbackUrl(siteUrl, next),
         shouldCreateUser: true,
       },
     });

@@ -84,7 +84,8 @@ pnpm dev                # http://localhost:3000  →  redirects to /login
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | anon key — RLS enforced, reads 0 rows without a session |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server only** | MCP dispatcher, imports, seeds, health probe. Never import in client code |
 | `ALLOWED_EMAIL` | server | single-user allowlist: the only e-mail that can log in |
-| `NEXT_PUBLIC_SITE_URL` | public | canonical origin (`http://localhost:3000` locally, `https://mimoney.marcelinosandroni.com` in production) |
+| `NEXT_PUBLIC_SITE_URL` | public | canonical origin for auth callbacks and metadata. When unset, `src/lib/auth/site-url.ts` derives it: Vercel `production` → `https://mimoney.marcelinosandroni.com`, Vercel `preview`/`development` → `https://mimoney.dev.marcelinosandroni.com`, local dev only → `http://localhost:3000` |
+| `VERCEL_ENV` | Vercel | injected by Vercel (`production` \| `preview` \| `development`), used by the site-url helper |
 | `NODE_ENV` | — | `development` / `production` |
 
 MCP clients also read a **token** (`MIMONEY_MCP_TOKEN`, see below) — that is a
@@ -395,10 +396,17 @@ pnpm test:e2e                                            # builds + starts the p
   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
   `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_EMAIL`, `NEXT_PUBLIC_SITE_URL`.
 - **Custom domain:** <https://mimoney.marcelinosandroni.com> — added to project
-  `mimoney` on Vercel (DNS on Vercel nameservers; TLS by Vercel). The legacy
-  production alias `mimoney-orcin.vercel.app` is kept live. `mimoney.vercel.app`
-  belongs to a third party (it redirects to another app) and is never used.
-  `NEXT_PUBLIC_SITE_URL` is the single switch for canonical origin.
+  `mimoney` on Vercel (DNS on Vercel nameservers; TLS by Vercel). **Dev/preview
+  domain:** <https://mimoney.dev.marcelinosandroni.com> — preview deployments
+  are aliased there so the magic-link callback uses the dev host outside
+  production. The legacy production alias `mimoney-orcin.vercel.app` is kept
+  live. `mimoney.vercel.app` belongs to a third party (it redirects to another
+  app) and is never used.
+- **Magic-link origin:** `resolveSiteUrl` (`src/lib/auth/site-url.ts`) is the
+  single switch: `NEXT_PUBLIC_SITE_URL` → Vercel `VERCEL_ENV` (production vs
+  dev) → local-dev-only fallback. `emailRedirectTo` is always
+  `{base}/auth/callback?next=/`. Supabase Auth Site URL is the production
+  domain; Redirect URLs allow prod, dev and `http://localhost:3000/**`.
 
 ## Project layout
 

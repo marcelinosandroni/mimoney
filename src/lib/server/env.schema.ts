@@ -20,13 +20,15 @@ export const envSchema = z.object({
     error: "must be the Supabase service_role key (server-only, never NEXT_PUBLIC_)",
   }),
   ALLOWED_EMAIL: z.email({ error: "must be the owner email for single-user login" }),
-  // Canonical origin for metadata (canonical URLs, OG images). Optional: the
-  // honest default is no canonical claim rather than a wrong one.
+  // Canonical origin for auth redirects and metadata. Optional: the site-url
+  // helper derives the environment default (Vercel or local dev) when unset.
   NEXT_PUBLIC_SITE_URL: z
     .url({
       error: "must be an absolute URL (e.g. https://mimoney.marcelinosandroni.com)",
     })
     .optional(),
+  // Provided by Vercel at runtime (production | preview | development).
+  VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
