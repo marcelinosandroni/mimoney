@@ -20,6 +20,8 @@ const PROTECTED_PREFIXES = [
   "/contas",
   "/importar",
   "/config",
+  "/onboarding",
+  "/assistente",
 ] as const;
 
 export function isProtectedPath(pathname: string): boolean {

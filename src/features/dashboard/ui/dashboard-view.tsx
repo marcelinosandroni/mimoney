@@ -1,3 +1,4 @@
+import type { AssistantInsight } from "@/features/assistant/domain/facts";
 import {
   formatCents,
   formatIsoDateShort,
@@ -14,7 +15,19 @@ import { DailyChart } from "./daily-chart";
  * `buildDashboardSnapshot`, which delegates to `lib/domain/*`; this component
  * only formats and lays out.
  */
-export function DashboardView({ snapshot }: { snapshot: DashboardSnapshot }) {
+export interface DashboardAssistant {
+  displayName: string | null;
+  insights: AssistantInsight[];
+  availableCents: number;
+}
+
+export function DashboardView({
+  snapshot,
+  assistant,
+}: {
+  snapshot: DashboardSnapshot;
+  assistant?: DashboardAssistant;
+}) {
   const { kpis, period, daily, categories, bills } = snapshot;
   const periodLabel = formatPeriodLabel(period.from, period.to);
 
@@ -39,6 +52,39 @@ export function DashboardView({ snapshot }: { snapshot: DashboardSnapshot }) {
         KPIs, série diária e categorias calculados pela mesma camada de domínio que o app
         e o MCP usam. Estornos entram líquidos; transferências internas ficam fora.
       </p>
+
+      {assistant ? (
+        <section
+          aria-labelledby="assistant-teaser-title"
+          className="mt-8 rounded-xl border border-primary/30 bg-primary/5 px-5 py-4"
+          data-testid="assistant-teaser"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="kicker">assistente</p>
+              <h2
+                id="assistant-teaser-title"
+                className="mt-1 text-headline-md font-extrabold tracking-tight"
+              >
+                {assistant.displayName
+                  ? `${assistant.displayName}, seu assistente já conhece seus números.`
+                  : "Seu assistente já conhece seus números."}
+              </h2>
+            </div>
+            <a href="/assistente" className="btn-primary tap-target px-4">
+              Abrir assistente
+            </a>
+          </div>
+          <ul className="mt-3 grid gap-2 md:grid-cols-3">
+            {assistant.insights.map((insight) => (
+              <li key={insight.id} className="text-body-sm text-text-secondary">
+                <span className="font-semibold text-text-primary">{insight.title}:</span>{" "}
+                {insight.body}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <KpiCard

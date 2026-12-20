@@ -139,12 +139,16 @@ export const INITIAL_TOKEN_ACTION_STATE: TokenActionState = { ok: false };
 
 /** Flash messages for the redirect-based actions (`?ok=` / `?erro=`). */
 export const FLASH_OK: Record<string, string> = {
+  "perfil-atualizado": "Perfil atualizado. O assistente já usa os novos dados.",
   "conta-atualizada": "Conta atualizada.",
   "categoria-atualizada": "Categoria atualizada.",
   "token-revogado": "Token revogado. A próxima chamada com ele recebe 401.",
 };
 
 export const FLASH_ERROR: Record<string, string> = {
+  "perfil-invalido":
+    "Revise os dados do perfil (nome e pelo menos um objetivo são obrigatórios).",
+  "perfil-erro": "Não foi possível salvar o perfil. Tente novamente.",
   "conta-invalida": "Confira o nome da conta (1 a 60 caracteres).",
   "conta-duplicada": "Já existe uma conta com esse nome.",
   "conta-nao-encontrada": "Conta não encontrada.",

@@ -1,8 +1,11 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { LandingPage } from "@/components/landing-page";
+import { loadAssistantOverview } from "@/features/assistant/application/assistant";
 import { getDashboardSnapshot } from "@/features/dashboard/queries";
 import { DashboardView } from "@/features/dashboard/ui/dashboard-view";
+import { needsOnboarding } from "@/features/onboarding/queries";
 import { getOwner } from "@/lib/auth/owner";
 
 /**
@@ -34,11 +37,25 @@ async function HomeGate() {
   const owner = await getOwner();
   if (!owner) return <LandingPage />;
 
-  const snapshot = await getDashboardSnapshot();
+  // First login (no profile AND no financial data, both read under RLS) goes
+  // to the onboarding flow before the dashboard.
+  if (await needsOnboarding()) redirect("/onboarding");
+
+  const [snapshot, assistant] = await Promise.all([
+    getDashboardSnapshot(),
+    loadAssistantOverview(),
+  ]);
   return (
     <div className="min-h-screen">
       <AppHeader current="/" />
-      <DashboardView snapshot={snapshot} />
+      <DashboardView
+        snapshot={snapshot}
+        assistant={{
+          displayName: assistant.facts.profile?.displayName ?? null,
+          insights: assistant.insights.slice(0, 3),
+          availableCents: assistant.facts.balance.availableCents,
+        }}
+      />
     </div>
   );
 }

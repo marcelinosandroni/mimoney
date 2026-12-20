@@ -12,6 +12,7 @@ import { signOutAction } from "@/features/auth/actions";
  */
 const NAV = [
   { href: "/", label: "Dashboard" },
+  { href: "/assistente", label: "Assistente" },
   { href: "/lancamentos", label: "Lançamentos" },
   { href: "/previsao", label: "Previsão" },
   { href: "/salario", label: "Salário" },

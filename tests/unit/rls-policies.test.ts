@@ -8,7 +8,13 @@ const files = readdirSync(MIGRATIONS_DIR)
   .sort();
 const sql = files.map((f) => readFileSync(join(MIGRATIONS_DIR, f), "utf8")).join("\n");
 const lastFile = files.at(-1) ?? "";
-const lastSql = readFileSync(join(MIGRATIONS_DIR, lastFile), "utf8");
+// The multiuser isolation migration is not necessarily the newest file: later
+// features add their own migrations. Fetch it by name so those assertions keep
+// checking the migration that introduced them.
+const isolationSql = readFileSync(
+  join(MIGRATIONS_DIR, files.find((f) => f.includes("multiuser_isolation")) ?? lastFile),
+  "utf8",
+);
 
 describe("RLS policy invariants (static)", () => {
   it("has no permissive `using (true)` / `with check (true)` policy", () => {
@@ -57,9 +63,11 @@ describe("RLS policy invariants (static)", () => {
   });
 
   it("keeps uniqueness per owner (bills PK, transactions.external_hash)", () => {
-    expect(lastSql).toMatch(/primary key \(owner_id, id\)/i);
-    expect(lastSql).toMatch(/drop constraint if exists transactions_external_hash_key/i);
-    expect(lastSql).toMatch(
+    expect(isolationSql).toMatch(/primary key \(owner_id, id\)/i);
+    expect(isolationSql).toMatch(
+      /drop constraint if exists transactions_external_hash_key/i,
+    );
+    expect(isolationSql).toMatch(
       /unique index[\s\S]*transactions \(owner_id, external_hash\)/i,
     );
   });
@@ -70,11 +78,11 @@ describe("RLS policy invariants (static)", () => {
       "bills_enforce_owner_refs",
       "transfers_enforce_owner_refs",
     ]) {
-      expect(lastSql).toContain(trigger);
+      expect(isolationSql).toContain(trigger);
     }
   });
 
   it("revokes TRUNCATE (RLS-bypassing) from authenticated", () => {
-    expect(lastSql).toMatch(/revoke truncate[^;]*from authenticated/i);
+    expect(isolationSql).toMatch(/revoke truncate[^;]*from authenticated/i);
   });
 });

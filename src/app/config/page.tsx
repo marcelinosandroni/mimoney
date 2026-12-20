@@ -5,6 +5,7 @@ import { AccountsPanel } from "./_components/accounts-panel";
 import { CategoriesPanel } from "./_components/categories-panel";
 import { ConfigNav } from "./_components/config-nav";
 import { McpDocs } from "./_components/mcp-docs";
+import { ProfilePanel } from "./_components/profile-panel";
 import { TokensPanel } from "./_components/tokens-panel";
 import { requireConfigOwner } from "./_lib/owner";
 import { loadConfigData } from "./_lib/queries";
@@ -89,6 +90,7 @@ async function ConfigContent({ searchParams }: ConfigPageProps) {
       ) : null}
 
       <div className="mt-10 flex flex-col gap-6">
+        <ProfilePanel profile={data.profile} error={data.profileError} />
         <AccountsPanel accounts={data.accounts} error={data.accountsError} />
         <CategoriesPanel categories={data.categories} error={data.categoriesError} />
         <TokensPanel tokens={data.tokens} error={data.tokensError} />
