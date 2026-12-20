@@ -8,7 +8,6 @@ const validEnv = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abcdefghijklm.supabase.co",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb-anon-key-0123456789abcdef",
   SUPABASE_SERVICE_ROLE_KEY: "sb-service-role-key-0123456789abcdef",
-  ALLOWED_EMAIL: "owner@example.com",
 };
 
 describe("envSchema", () => {
@@ -17,10 +16,9 @@ describe("envSchema", () => {
       NEXT_PUBLIC_SUPABASE_URL: validEnv.NEXT_PUBLIC_SUPABASE_URL,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: validEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       SUPABASE_SERVICE_ROLE_KEY: validEnv.SUPABASE_SERVICE_ROLE_KEY,
-      ALLOWED_EMAIL: validEnv.ALLOWED_EMAIL,
     });
     expect(parsed.NODE_ENV).toBe("development");
-    expect(parsed.ALLOWED_EMAIL).toBe("owner@example.com");
+    expect(parsed.ALLOWED_EMAIL).toBeUndefined();
     expect(parsed.NEXT_PUBLIC_SITE_URL).toBeUndefined();
   });
 
@@ -41,8 +39,16 @@ describe("envSchema", () => {
     expect(() => parseEnv({ NODE_ENV: "test" })).toThrowError(
       /SUPABASE_SERVICE_ROLE_KEY/,
     );
-    expect(() => parseEnv({ NODE_ENV: "test" })).toThrowError(/ALLOWED_EMAIL/);
     expect(() => parseEnv({ NODE_ENV: "test" })).toThrowError(/\.env\.example/);
+  });
+
+  it("treats ALLOWED_EMAIL as optional legacy (multiuser)", () => {
+    const parsed = parseEnv({
+      NEXT_PUBLIC_SUPABASE_URL: validEnv.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: validEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      SUPABASE_SERVICE_ROLE_KEY: validEnv.SUPABASE_SERVICE_ROLE_KEY,
+    });
+    expect(parsed.ALLOWED_EMAIL).toBeUndefined();
   });
 
   it("rejects malformed values with the variable name", () => {
@@ -54,7 +60,9 @@ describe("envSchema", () => {
     expect(() => parseEnv(bad)).toThrowError(
       /NEXT_PUBLIC_SUPABASE_URL: must be the Supabase project URL/,
     );
-    expect(() => parseEnv(bad)).toThrowError(/ALLOWED_EMAIL: must be the owner email/);
+    expect(() => parseEnv(bad)).toThrowError(
+      /ALLOWED_EMAIL: must be a valid owner email/,
+    );
   });
 
   it("never leaks secret values in the error message", () => {

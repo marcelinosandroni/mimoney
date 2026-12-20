@@ -23,6 +23,7 @@
     "theme:audit": "python3 scripts/theme-audit.py",
     "test:e2e:ui": "playwright test --ui",
     "env:check": "node --env-file-if-exists=.env.local --conditions=react-server src/lib/server/env.ts",
+    "check:isolation": "node scripts/check-isolation.mjs",
     "mcp": "node --conditions=react-server src/lib/mcp/stdio.ts",
     "mcp:smoke": "node scripts/mcp-smoke.ts",
     "import:fixtures": "node scripts/import-fixtures.ts",

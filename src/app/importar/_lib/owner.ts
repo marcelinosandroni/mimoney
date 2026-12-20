@@ -2,9 +2,8 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { isAllowedEmail } from "@/lib/auth/allowlist";
+import { hasLoginEmail } from "@/lib/auth/login-email";
 import { loginRedirectPath } from "@/lib/auth/routes";
-import { env } from "@/lib/server/env";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
 export interface ImportarOwner {
@@ -13,8 +12,9 @@ export interface ImportarOwner {
 }
 
 /**
- * Local owner lookup for `/importar` (same rule as the rest of the app:
- * Supabase cookie session + single-user allowlist). Memoized per request.
+ * Local owner lookup for `/importar` (same rule as the rest of the app: any
+ * authenticated Supabase cookie session; RLS scopes the data). Memoized per
+ * request.
  */
 export const getImportarOwner = cache(async (): Promise<ImportarOwner | null> => {
   const supabase = await createSupabaseServerClient();
@@ -22,7 +22,7 @@ export const getImportarOwner = cache(async (): Promise<ImportarOwner | null> =>
   if (error || !data.user) return null;
 
   const email = data.user.email ?? "";
-  if (!isAllowedEmail(email, env.ALLOWED_EMAIL)) return null;
+  if (!hasLoginEmail(email)) return null;
 
   return { id: data.user.id, email };
 });
