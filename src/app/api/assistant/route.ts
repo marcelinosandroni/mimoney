@@ -9,12 +9,14 @@ import { getOwner } from "@/lib/auth/owner";
 /**
  * `/api/assistant` — the per-user financial assistant.
  *
- * GET  → { facts, insights, aiConfigured } for the signed-in user (RLS).
+ * GET  → { facts, insights, insightsSource, aiConfigured, aiProvider, aiModel, aiSource }.
  * POST → { question } → { answer, source: "ai" | "fallback" }.
  *
  * Auth is the Supabase session cookie (`getOwner`); 401 without it. Reads use
  * the session client only (RLS), never service_role.
  */
+
+export const maxDuration = 60;
 
 const QuestionSchema = z.object({
   question: z.string().trim().min(1).max(500),
@@ -34,7 +36,11 @@ export async function GET(): Promise<Response> {
         profile: overview.facts.profile,
         facts: overview.facts,
         insights: overview.insights,
+        insightsSource: overview.insightsSource,
         aiConfigured: overview.aiConfigured,
+        aiProvider: overview.aiProvider,
+        aiModel: overview.aiModel,
+        aiSource: overview.aiSource,
       },
       { headers: { "Cache-Control": "no-store" } },
     );

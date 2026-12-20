@@ -6,10 +6,17 @@ import {
   type UserProfile,
 } from "@/features/onboarding/domain/profile";
 import {
+  type AiProviderId,
+  modelForProvider,
+  normalizeAiProvider,
+  resolveAiConfig,
+} from "@/lib/ai/provider";
+import {
   createSupabaseTokenStore,
   listTokens,
   type McpTokenRow,
 } from "@/lib/mcp/token-service";
+import { env } from "@/lib/server/env";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
 export interface ConfigAccount {
@@ -31,6 +38,17 @@ export interface ConfigCategory {
   isActive: boolean;
 }
 
+export interface ConfigAiStatus {
+  /** Per-user override row (never includes the API key itself). */
+  user: {
+    provider: AiProviderId;
+    model: string;
+    baseUrl: string | null;
+  } | null;
+  env: { provider: AiProviderId; model: string } | null;
+  active: { provider: AiProviderId; model: string; source: "user" | "env" } | null;
+}
+
 export interface ConfigData {
   profile: UserProfile | null;
   profileError: boolean;
@@ -40,6 +58,14 @@ export interface ConfigData {
   categoriesError: boolean;
   tokens: McpTokenRow[];
   tokensError: boolean;
+  ai: ConfigAiStatus;
+  aiError: boolean;
+}
+
+interface RawUserAiSettingsRow {
+  provider: string | null;
+  model: string | null;
+  base_url: string | null;
 }
 
 interface RawAccountRow {
@@ -95,26 +121,57 @@ function mapCategory(row: RawCategoryRow): ConfigCategory {
 export async function loadConfigData(ownerId: string): Promise<ConfigData> {
   const supabase = await createSupabaseServerClient();
 
-  const [profileResult, accountsResult, categoriesResult, tokensResult] =
-    await Promise.all([
-      supabase
-        .from("user_profiles")
-        .select(
-          "user_id, display_name, age, marital_status, household_size, income_contributors, monthly_income_cents, goals, notification_preference, onboarding_completed_at, onboarding_skipped_at",
-        )
-        .eq("user_id", ownerId)
-        .maybeSingle<RawUserProfileRow>(),
-      supabase
-        .from("accounts")
-        .select(ACCOUNT_COLUMNS)
-        .order("name", { ascending: true }),
-      supabase
-        .from("categories")
-        .select(CATEGORY_COLUMNS)
-        .order("direction", { ascending: true })
-        .order("name", { ascending: true }),
-      listTokens(createSupabaseTokenStore(supabase, ownerId)),
-    ]);
+  const [
+    profileResult,
+    accountsResult,
+    categoriesResult,
+    tokensResult,
+    aiSettingsResult,
+  ] = await Promise.all([
+    supabase
+      .from("user_profiles")
+      .select(
+        "user_id, display_name, age, marital_status, household_size, income_contributors, monthly_income_cents, goals, notification_preference, onboarding_completed_at, onboarding_skipped_at",
+      )
+      .eq("user_id", ownerId)
+      .maybeSingle<RawUserProfileRow>(),
+    supabase.from("accounts").select(ACCOUNT_COLUMNS).order("name", { ascending: true }),
+    supabase
+      .from("categories")
+      .select(CATEGORY_COLUMNS)
+      .order("direction", { ascending: true })
+      .order("name", { ascending: true }),
+    listTokens(createSupabaseTokenStore(supabase, ownerId)),
+    // Public columns only: the API key never leaves the server.
+    supabase
+      .from("user_ai_settings")
+      .select("provider, model, base_url")
+      .eq("user_id", ownerId)
+      .maybeSingle<RawUserAiSettingsRow>(),
+  ]);
+
+  const envConfig = resolveAiConfig(env);
+  const envAi = envConfig
+    ? { provider: envConfig.provider, model: envConfig.model }
+    : null;
+  let userAi: ConfigAiStatus["user"] = null;
+  if (!aiSettingsResult.error && aiSettingsResult.data) {
+    const provider = normalizeAiProvider(aiSettingsResult.data.provider);
+    userAi = {
+      provider,
+      model: modelForProvider(provider, aiSettingsResult.data.model),
+      baseUrl: aiSettingsResult.data.base_url ?? null,
+    };
+  }
+  const ai: ConfigAiStatus = {
+    user: userAi,
+    env: envAi,
+    active: userAi
+      ? { provider: userAi.provider, model: userAi.model, source: "user" }
+      : envAi
+        ? { provider: envAi.provider, model: envAi.model, source: "env" }
+        : null,
+  };
 
   const profile =
     profileResult.error || !profileResult.data
@@ -136,5 +193,7 @@ export async function loadConfigData(ownerId: string): Promise<ConfigData> {
     categoriesError: Boolean(categoriesResult.error),
     tokens: tokensResult.ok ? tokensResult.rows : [],
     tokensError: !tokensResult.ok,
+    ai,
+    aiError: Boolean(aiSettingsResult.error),
   };
 }
