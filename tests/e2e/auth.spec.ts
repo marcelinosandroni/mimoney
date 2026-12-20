@@ -10,6 +10,8 @@ test.describe("Multiuser login", () => {
       "/contas",
       "/importar",
       "/config",
+      "/onboarding",
+      "/assistente",
     ]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);

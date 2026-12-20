@@ -1,4 +1,5 @@
 const SECTIONS = [
+  { href: "#perfil", label: "Perfil" },
   { href: "#contas", label: "Contas" },
   { href: "#categorias", label: "Categorias" },
   { href: "#tokens", label: "Tokens MCP" },
