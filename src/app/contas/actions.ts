@@ -50,7 +50,7 @@ export async function payBillAction(
   _previous: PayBillActionState,
   formData: FormData,
 ): Promise<PayBillActionState> {
-  await requireContasOwner();
+  const owner = await requireContasOwner();
 
   const parsed = parsePayBillForm(formData);
   if (!parsed.success) {
@@ -159,6 +159,7 @@ export async function payBillAction(
   if (nextBill) {
     const { error: nextError } = await supabase.from("bills").upsert(
       {
+        owner_id: owner.id,
         id: nextBill.id,
         kind: nextBill.kind,
         description: nextBill.description,
@@ -173,7 +174,7 @@ export async function payBillAction(
         priority: nextBill.priority,
         paid_transaction_id: null,
       },
-      { onConflict: "id", ignoreDuplicates: true },
+      { onConflict: "owner_id,id", ignoreDuplicates: true },
     );
     if (nextError) {
       // The payment already landed; don't roll it back over the recurrence.

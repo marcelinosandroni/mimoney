@@ -5,11 +5,10 @@ import { safeNextPath } from "@/lib/auth/routes";
 
 export const metadata: Metadata = {
   title: "Entrar",
-  description: "Acesso restrito ao dono do MiMoney via magic link por e-mail.",
+  description: "Entre no MiMoney com um magic link enviado por e-mail.",
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  "nao-autorizado": "Este e-mail não está autorizado a entrar.",
   "link-invalido": "O link de acesso expirou ou é inválido. Peça um novo.",
 };
 
@@ -21,14 +20,14 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
       <div className="w-full max-w-md">
         <p className="status-pill">
           <span className="status-dot" aria-hidden="true" />
-          acesso restrito
+          acesso por e-mail
         </p>
         <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight lg:text-headline-lg">
           Entrar no MiMoney.
         </h1>
         <p className="mt-3 text-body-md text-text-secondary">
-          Conta única do dono. Digite o e-mail cadastrado e enviamos um magic link para
-          entrar, sem senha.
+          Digite seu e-mail e enviamos um magic link para entrar, sem senha. Cada conta vê
+          apenas os próprios dados.
         </p>
 
         <div className="card mt-8">

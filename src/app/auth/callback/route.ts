@@ -1,8 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
-import { isAllowedEmail } from "@/lib/auth/allowlist";
 import { LOGIN_PATH, safeNextPath } from "@/lib/auth/routes";
-import { env } from "@/lib/server/env";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 
 const OTP_TYPES = new Set<EmailOtpType>([
@@ -25,8 +23,8 @@ function loginError(request: NextRequest, code: string): NextResponse {
 /**
  * Magic-link landing. Supabase sends the browser here with `?code=` (PKCE) or
  * `token_hash`/`type` (cross-device template). Exchanges it for a cookie
- * session, then enforces the single-user allowlist BEFORE any redirect into
- * the app: a non-owner session is immediately signed out.
+ * session. Multiuser: any authenticated e-mail is allowed in; tenant isolation
+ * is enforced by RLS (`owner_id = auth.uid()`).
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = request.nextUrl;
@@ -59,11 +57,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   if (!user) {
     return loginError(request, "link-invalido");
-  }
-
-  if (!isAllowedEmail(user.email, env.ALLOWED_EMAIL)) {
-    await supabase.auth.signOut();
-    return loginError(request, "nao-autorizado");
   }
 
   return NextResponse.redirect(new URL(next, request.nextUrl.origin));

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isAllowedEmail, normalizeEmail } from "@/lib/auth/allowlist";
+import { normalizeEmail } from "@/lib/auth/login-email";
 import { LOGIN_PATH, safeNextPath } from "@/lib/auth/routes";
 import { buildAuthCallbackUrl, resolveSiteUrl } from "@/lib/auth/site-url";
 import { env } from "@/lib/server/env";
@@ -17,8 +17,8 @@ const EmailSchema = z.object({ email: z.email() });
 
 /**
  * Public Server Action — every check happens here, never on the client.
- * Order: validation → allowlist → magic link. The allowlist is checked BEFORE
- * calling Supabase so a non-owner cannot even trigger an e-mail.
+ * Order: validation → magic link. Multiuser: any valid e-mail may request a
+ * magic link (Supabase creates the account on first login); RLS scopes data.
  */
 export async function requestMagicLinkAction(
   _previous: LoginActionState,
@@ -30,9 +30,6 @@ export async function requestMagicLinkAction(
   }
 
   const email = normalizeEmail(parsed.data.email);
-  if (!isAllowedEmail(email, env.ALLOWED_EMAIL)) {
-    return { status: "error", message: "Este e-mail não está autorizado a entrar." };
-  }
 
   const rawNext = formData.get("next");
   const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);

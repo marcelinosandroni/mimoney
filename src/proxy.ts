@@ -1,16 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
-import { isAllowedEmail } from "@/lib/auth/allowlist";
+import { hasLoginEmail } from "@/lib/auth/login-email";
 import { isProtectedPath, LOGIN_PATH, safeNextPath } from "@/lib/auth/routes";
 
 /**
  * Network boundary. NOT a security boundary — see SDD/stacks/next.md §7.
- * Real authorization lives in the data layer (RLS `public.is_owner()` +
- * `requireUser()` in actions and queries), closest to the database. This file
+ * Real authorization lives in the data layer (RLS `owner_id = auth.uid()` +
+ * `requireOwner()` in actions and queries), closest to the database. This file
  * does the cheap UX gate: refresh the Supabase session cookie, bounce
  * unauthenticated visitors off internal routes to `/login`, and bounce an
- * already signed-in owner off `/login` straight back into the app.
+ * already signed-in user off `/login` straight back into the app. Multiuser:
+ * any authenticated e-mail is allowed in.
  *
  * Next.js 16 renamed `middleware.ts` to `proxy.ts`. A file named
  * `middleware.ts` is silently ignored at build time.
@@ -74,7 +75,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     user = data.user;
   }
 
-  const isOwner = user !== null && isAllowedEmail(user.email, process.env.ALLOWED_EMAIL);
+  const isOwner = user !== null && hasLoginEmail(user.email);
 
   if (guardProtected && !isOwner) {
     const url = request.nextUrl.clone();

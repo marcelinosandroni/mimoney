@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAllowedEmail, normalizeEmail } from "@/lib/auth/allowlist";
+import { hasLoginEmail, normalizeEmail } from "@/lib/auth/login-email";
 import {
   HOME_PATH,
   isProtectedPath,
@@ -8,28 +8,21 @@ import {
   safeNextPath,
 } from "@/lib/auth/routes";
 
-describe("auth allowlist", () => {
-  const owner = "owner@example.com";
-
-  it("accepts the owner e-mail, case-insensitively and with surrounding spaces", () => {
-    expect(isAllowedEmail(owner, owner)).toBe(true);
-    expect(isAllowedEmail("  OWNER@Example.COM  ", owner)).toBe(true);
-    expect(isAllowedEmail(owner, "  Owner@Example.com ")).toBe(true);
+describe("login e-mail (multiuser)", () => {
+  it("accepts ANY valid e-mail, not just the owner", () => {
+    expect(hasLoginEmail("owner@example.com")).toBe(true);
+    expect(hasLoginEmail("intruder@example.com")).toBe(true);
+    expect(hasLoginEmail("mimoney-teste+1@gmail.com")).toBe(true);
+    expect(hasLoginEmail("  SECOND@Example.COM  ")).toBe(true);
   });
 
-  it("rejects every other e-mail", () => {
-    expect(isAllowedEmail("intruder@example.com", owner)).toBe(false);
-    expect(isAllowedEmail("owner@example.com.br", owner)).toBe(false);
-    expect(isAllowedEmail("owner+tag@example.com", owner)).toBe(false);
-  });
-
-  it("fails closed on missing or empty values", () => {
-    expect(isAllowedEmail(null, owner)).toBe(false);
-    expect(isAllowedEmail(undefined, owner)).toBe(false);
-    expect(isAllowedEmail("", owner)).toBe(false);
-    expect(isAllowedEmail(owner, null)).toBe(false);
-    expect(isAllowedEmail(owner, "")).toBe(false);
-    expect(isAllowedEmail("", "")).toBe(false);
+  it("fails closed on missing or malformed values", () => {
+    expect(hasLoginEmail(null)).toBe(false);
+    expect(hasLoginEmail(undefined)).toBe(false);
+    expect(hasLoginEmail("")).toBe(false);
+    expect(hasLoginEmail("   ")).toBe(false);
+    expect(hasLoginEmail("not-an-email")).toBe(false);
+    expect(hasLoginEmail("a@b")).toBe(false);
   });
 
   it("normalizes consistently", () => {
@@ -57,7 +50,7 @@ describe("route guard", () => {
     expect(safeNextPath("https://evil.example")).toBe(HOME_PATH);
     expect(safeNextPath("//evil.example")).toBe(HOME_PATH);
     expect(safeNextPath("/\\evil.example")).toBe(HOME_PATH);
-    expect(safeNextPath("/app\r\nSet-Cookie: x=1")).toBe(HOME_PATH);
+    expect(safeNextPath("/app\r\nSet-Cookie: ***")).toBe(HOME_PATH);
     expect(safeNextPath(LOGIN_PATH)).toBe(HOME_PATH);
     expect(safeNextPath("/auth/callback")).toBe(HOME_PATH);
   });
