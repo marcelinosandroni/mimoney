@@ -8,6 +8,9 @@ import { z } from "zod";
  * Never log the raw source: error messages name the variable only, never its
  * value. See `.env.example` and SDD/stacks/supabase.md.
  */
+const emptyToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   NEXT_PUBLIC_SUPABASE_URL: z.url({
@@ -25,22 +28,38 @@ export const envSchema = z.object({
   ALLOWED_EMAIL: z
     .email({ error: "must be a valid owner email (legacy ALLOWED_EMAIL)" })
     .optional(),
-  // Optional OpenAI-compatible provider for the assistant. Without AI_API_KEY
-  // the assistant answers with the deterministic rules engine.
-  AI_API_KEY: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    z.string().min(1).optional(),
+  // Optional AI provider for the assistant (OpenAI-compatible chat completions).
+  // Provider: `AI_PROVIDER=opencode-go|openai-compatible`; when unset,
+  // OPENCODE_GO_API_KEY selects OpenCode Go and AI_API_KEY selects the generic
+  // OpenAI-compatible endpoint. Without any key → deterministic rules engine.
+  AI_PROVIDER: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["opencode-go", "openai-compatible"], {
+        error: "must be opencode-go or openai-compatible",
+      })
+      .optional(),
   ),
+  OPENCODE_GO_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  OPENCODE_GO_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .url({ error: "must be an absolute URL (e.g. https://opencode.ai/zen/go/v1)" })
+      .optional(),
+  ),
+  OPENCODE_GO_REASONING_EFFORT: z.preprocess(
+    emptyToUndefined,
+    z.enum(["low", "high", "max", "none"]).optional(),
+  ),
+  // Generic OpenAI-compatible endpoint (AI_API_KEY + optional base URL/model).
+  AI_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   AI_PROVIDER_BASE_URL: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    emptyToUndefined,
     z
       .url({ error: "must be an absolute URL (e.g. https://api.openai.com/v1)" })
       .optional(),
   ),
-  AI_MODEL: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-    z.string().min(1).optional(),
-  ),
+  AI_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   // Canonical origin for auth redirects and metadata. Optional: the site-url
   // helper derives the environment default (Vercel or local dev) when unset.
   NEXT_PUBLIC_SITE_URL: z
