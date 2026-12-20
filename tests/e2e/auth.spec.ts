@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Single-user login (TASK-2.3)", () => {
+test.describe("Multiuser login", () => {
   test("every internal route without a session redirects to /login", async ({ page }) => {
     for (const path of [
       "/app",
@@ -10,6 +10,8 @@ test.describe("Single-user login (TASK-2.3)", () => {
       "/contas",
       "/importar",
       "/config",
+      "/onboarding",
+      "/assistente",
     ]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
@@ -34,19 +36,25 @@ test.describe("Single-user login (TASK-2.3)", () => {
     ).toBeVisible();
   });
 
-  test("a non-owner e-mail is rejected by the allowlist before any magic link", async ({
+  test("any e-mail can ask for a magic link (no allowlist rejection)", async ({
     page,
   }) => {
     await page.goto("/login");
-    await page.fill('input[name="email"]', "intruder@example.com");
-    await page.click('button[type="submit"]');
-
+    await expect(page.getByText("Este e-mail não está autorizado a entrar.")).toHaveCount(
+      0,
+    );
     await expect(
-      page.getByText("Este e-mail não está autorizado a entrar.").first(),
+      page.getByText(/Cada\s+conta vê apenas os próprios dados/),
     ).toBeVisible();
-    // Still on the login screen: no session was created.
-    await page.goto("/app");
-    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/);
+  });
+
+  test("a malformed e-mail never reaches Supabase", async ({ page }) => {
+    await page.goto("/login");
+    await page.fill('input[name="email"]', "not-an-email");
+    await page.click('button[type="submit"]');
+    // HTML5 validation blocks submission: no confirmation message, still /login.
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/Link enviado para/)).toHaveCount(0);
   });
 
   test("the auth callback without a token bounces back to /login with an error", async ({

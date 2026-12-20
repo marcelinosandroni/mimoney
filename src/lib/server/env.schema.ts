@@ -19,7 +19,28 @@ export const envSchema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20, {
     error: "must be the Supabase service_role key (server-only, never NEXT_PUBLIC_)",
   }),
-  ALLOWED_EMAIL: z.email({ error: "must be the owner email for single-user login" }),
+  // Legacy: the original owner e-mail. Multiuser login accepts any
+  // authenticated e-mail; this value is no longer required at runtime (kept
+  // optional so existing deployments, e2e helpers and scripts keep working).
+  ALLOWED_EMAIL: z
+    .email({ error: "must be a valid owner email (legacy ALLOWED_EMAIL)" })
+    .optional(),
+  // Optional OpenAI-compatible provider for the assistant. Without AI_API_KEY
+  // the assistant answers with the deterministic rules engine.
+  AI_API_KEY: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  AI_PROVIDER_BASE_URL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .url({ error: "must be an absolute URL (e.g. https://api.openai.com/v1)" })
+      .optional(),
+  ),
+  AI_MODEL: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   // Canonical origin for auth redirects and metadata. Optional: the site-url
   // helper derives the environment default (Vercel or local dev) when unset.
   NEXT_PUBLIC_SITE_URL: z

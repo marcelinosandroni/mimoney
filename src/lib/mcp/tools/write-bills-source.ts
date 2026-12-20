@@ -180,7 +180,7 @@ export function createSupabaseBillWriteSource(
 
     async insertBillIfAbsent(ownerId, bill) {
       const { error } = await client.from("bills").upsert(toBillRecord(ownerId, bill), {
-        onConflict: "id",
+        onConflict: "owner_id,id",
         ignoreDuplicates: true,
       });
       if (error) throw dbError("upsert next bill", error);
@@ -221,6 +221,7 @@ export function createSupabaseBillWriteSource(
         const { data: existing, error: lookupError } = await client
           .from("transactions")
           .select("id")
+          .eq("owner_id", ownerId)
           .eq("external_hash", input.externalHash)
           .maybeSingle();
         if (lookupError || !existing) {
