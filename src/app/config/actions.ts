@@ -12,6 +12,7 @@ import { requireConfigOwner } from "./_lib/owner";
 import {
   CONFIG_PATH,
   parseAccountUpdateForm,
+  parseAiSettingsForm,
   parseCategoryToggleForm,
   parseTokenCreateForm,
   type TokenActionState,
@@ -182,4 +183,73 @@ export async function revokeTokenFormAction(formData: FormData): Promise<void> {
 
   revalidatePath(CONFIG_PATH);
   go("ok=token-revogado#tokens");
+}
+
+/**
+ * Saves the signed-in user's own AI provider settings. A blank API key keeps
+ * the stored key; without any stored key the action fails with a clear flash.
+ */
+export async function saveAiSettingsAction(formData: FormData): Promise<void> {
+  const owner = await requireConfigOwner();
+
+  const parsed = parseAiSettingsForm(formData);
+  if (!parsed.success) go("erro=ai-invalida#ia");
+
+  const supabase = await createSupabaseServerClient();
+  const existing = await supabase
+    .from("user_ai_settings")
+    .select("api_key")
+    .eq("user_id", owner.id)
+    .maybeSingle<{ api_key: string }>();
+
+  if (existing.error) {
+    console.error(
+      "[config] ai settings read failed:",
+      existing.error.code,
+      existing.error.message,
+    );
+    go("erro=ai-erro#ia");
+  }
+
+  const apiKey = parsed.data.apiKey ?? existing.data?.api_key ?? null;
+  if (!apiKey) go("erro=ai-chave-obrigatoria#ia");
+
+  const { error } = await supabase.from("user_ai_settings").upsert(
+    {
+      user_id: owner.id,
+      provider: parsed.data.provider,
+      model: parsed.data.model,
+      base_url: parsed.data.baseUrl,
+      api_key: apiKey,
+    },
+    { onConflict: "user_id" },
+  );
+
+  if (error) {
+    console.error("[config] ai settings save failed:", error.code, error.message);
+    go("erro=ai-erro#ia");
+  }
+
+  revalidateConfig();
+  revalidatePath("/assistente");
+  go("ok=ai-atualizada#ia");
+}
+
+/** Removes the signed-in user's own AI settings (back to env provider/rules). */
+export async function removeAiSettingsAction(): Promise<void> {
+  const owner = await requireConfigOwner();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("user_ai_settings")
+    .delete()
+    .eq("user_id", owner.id);
+
+  if (error) {
+    console.error("[config] ai settings delete failed:", error.code, error.message);
+    go("erro=ai-erro#ia");
+  }
+
+  revalidateConfig();
+  revalidatePath("/assistente");
+  go("ok=ai-removida#ia");
 }

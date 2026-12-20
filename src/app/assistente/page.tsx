@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   description: "Assistente financeiro do MiMoney — usa apenas os seus dados reais.",
 };
 
+export const maxDuration = 60;
+
 /** `/assistente` — insights + chat, all built from the signed-in user's rows (RLS). */
 export default function AssistantPage() {
   return (
@@ -38,6 +40,10 @@ function AssistantFallback() {
   );
 }
 
+function aiProviderLabel(provider: string | null): string {
+  return provider === "opencode-go" ? "OpenCode Go" : "OpenAI-compatível";
+}
+
 const TONE_CLASSES: Record<string, string> = {
   positive: "border-primary/40 bg-primary/10",
   warning: "border-warning/40 bg-warning/10",
@@ -46,7 +52,8 @@ const TONE_CLASSES: Record<string, string> = {
 
 async function AssistantContent() {
   await requireOwner();
-  const { facts, insights, aiConfigured } = await loadAssistantOverview();
+  const { facts, insights, insightsSource, aiConfigured, aiProvider, aiModel } =
+    await loadAssistantOverview();
   const profile = facts.profile;
   const goalLabels = (profile?.goals ?? []).map((goal) => GOAL_LABELS[goal]).join(" · ");
 
@@ -54,7 +61,10 @@ async function AssistantContent() {
     <main className="container-grid py-12 lg:py-20">
       <p className="kicker">
         <span className="status-dot" aria-hidden="true" />
-        assistente · {aiConfigured ? "IA conectada" : "modo regras (sem chave de IA)"}
+        assistente ·{" "}
+        {aiConfigured
+          ? `IA conectada · ${aiProviderLabel(aiProvider)}${aiModel ? ` (${aiModel})` : ""}`
+          : "modo regras (sem chave de IA)"}
       </p>
       <h1 className="mt-5 text-display-hero-mobile font-extrabold tracking-tight text-balance">
         {profile?.displayName
@@ -106,12 +116,17 @@ async function AssistantContent() {
             aria-labelledby="assistant-insights-title"
             className="flex flex-col gap-3"
           >
-            <h2
-              id="assistant-insights-title"
-              className="text-headline-md font-extrabold tracking-tight"
-            >
-              Insights de agora
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2
+                id="assistant-insights-title"
+                className="text-headline-md font-extrabold tracking-tight"
+              >
+                Insights de agora
+              </h2>
+              <span className="label-mono" data-testid="assistant-insights-source">
+                {insightsSource === "ai" ? "gerados por IA" : "por regras"}
+              </span>
+            </div>
             <ul className="flex flex-col gap-3" data-testid="assistant-insights">
               {insights.map((insight) => (
                 <li

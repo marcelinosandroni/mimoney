@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { AccountsPanel } from "./_components/accounts-panel";
+import { AiPanel } from "./_components/ai-panel";
 import { CategoriesPanel } from "./_components/categories-panel";
 import { ConfigNav } from "./_components/config-nav";
 import { McpDocs } from "./_components/mcp-docs";
@@ -14,7 +15,7 @@ import { resolveConfigFlash } from "./_lib/schema";
 export const metadata: Metadata = {
   title: "Config",
   description:
-    "Contas, categorias, tokens do MCP e documentação das tools — configuração do MiMoney.",
+    "Contas, categorias, provedor de IA do assistente, tokens do MCP e documentação das tools — configuração do MiMoney.",
 };
 
 type ConfigPageProps = {
@@ -91,6 +92,7 @@ async function ConfigContent({ searchParams }: ConfigPageProps) {
 
       <div className="mt-10 flex flex-col gap-6">
         <ProfilePanel profile={data.profile} error={data.profileError} />
+        <AiPanel ai={data.ai} error={data.aiError} />
         <AccountsPanel accounts={data.accounts} error={data.accountsError} />
         <CategoriesPanel categories={data.categories} error={data.categoriesError} />
         <TokensPanel tokens={data.tokens} error={data.tokensError} />
