@@ -2,14 +2,23 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { loadAssistantOverview } from "@/features/assistant/application/assistant";
+import { buildAssistantFocusPlan } from "@/features/assistant/focus";
 import { AssistantChat } from "@/features/assistant/ui/assistant-chat";
+import { FocusPanel } from "@/features/focus/ui/focus-panel";
 import {
   GOAL_LABELS,
   MARITAL_STATUS_LABELS,
   NOTIFICATION_LABELS,
 } from "@/features/onboarding/domain/profile";
 import { requireOwner } from "@/lib/auth/owner";
-import { formatCents } from "@/lib/format/currency";
+import {
+  formatCategoryLabel,
+  formatCents,
+  formatPeriodLabel,
+  formatShare,
+} from "@/lib/format/currency";
+import { cumulativeSeries } from "@/shared/lib/chart-geometry";
+import { Donut, Sparkline } from "@/shared/ui";
 
 export const metadata: Metadata = {
   title: "Assistente",
@@ -56,6 +65,23 @@ async function AssistantContent() {
     await loadAssistantOverview();
   const profile = facts.profile;
   const goalLabels = (profile?.goals ?? []).map((goal) => GOAL_LABELS[goal]).join(" · ");
+  const focusPlan = buildAssistantFocusPlan(facts);
+  const categorySlices = facts.categories.map((category) => ({
+    key: category.categoryId ?? "__sem_categoria__",
+    label: formatCategoryLabel(category.name),
+    value: category.cents,
+    share: category.share,
+  }));
+  const categoriesTotalCents = facts.categories.reduce(
+    (sum, category) => sum + category.cents,
+    0,
+  );
+  const donutLabel =
+    categorySlices.length > 0
+      ? `Donut de saídas por categoria: ${categorySlices
+          .map((slice) => `${slice.label} ${formatShare(slice.share)}`)
+          .join(", ")}`
+      : "Donut de saídas por categoria: sem saídas no período";
 
   return (
     <main className="container-grid py-12 lg:py-20">
@@ -110,6 +136,12 @@ async function AssistantContent() {
         </p>
       )}
 
+      <FocusPanel
+        plan={focusPlan}
+        periodLabel={`últimos 30 dias · ${formatPeriodLabel(facts.period.from, facts.period.to)}`}
+        testId="assistant-focus"
+      />
+
       <div className="mt-10 grid gap-6 lg:grid-cols-5">
         <div className="flex flex-col gap-4 lg:col-span-3">
           <section
@@ -140,6 +172,81 @@ async function AssistantContent() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section
+            className="card"
+            aria-labelledby="assistant-charts-title"
+            data-testid="assistant-charts"
+          >
+            <p className="label-mono">seu mês em gráficos</p>
+            <h2 id="assistant-charts-title" className="mt-2 text-headline-sm">
+              Sobra acumulada e categorias
+            </h2>
+
+            <div className="mt-4 rounded-lg border border-border-subtle bg-surface-overlay/40 px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="label-mono">sobra acumulada dia a dia</p>
+                <span className="text-body-md font-bold tabular-nums text-text-primary">
+                  {formatCents(facts.flow.netCents)}
+                </span>
+              </div>
+              <Sparkline
+                values={cumulativeSeries(facts.daily.map((point) => point.netCents))}
+                label={`Sobra acumulada nos últimos 30 dias: termina em ${formatCents(facts.flow.netCents)}`}
+                tone="secondary"
+                height={44}
+                className="mt-2"
+              />
+              <p className="mt-2 text-body-sm text-text-secondary">
+                Entraram {formatCents(facts.flow.entriesCents)} · saíram{" "}
+                {formatCents(facts.flow.exitsCents)} em {facts.flow.consideredCount}{" "}
+                lançamentos.
+              </p>
+            </div>
+
+            {categorySlices.length > 0 ? (
+              <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                <Donut
+                  slices={categorySlices}
+                  centerValue={formatCents(categoriesTotalCents)}
+                  centerLabel="saídas"
+                  ariaLabel={donutLabel}
+                  className="w-36"
+                />
+                <ul className="flex w-full min-w-0 flex-1 flex-col justify-center gap-3">
+                  {facts.categories.slice(0, 5).map((category) => {
+                    const width = `${Math.max(2, Math.min(100, category.share * 100))}%`;
+                    return (
+                      <li key={category.categoryId ?? "__sem_categoria__"}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="truncate text-body-sm text-text-primary">
+                            {formatCategoryLabel(category.name)}
+                          </span>
+                          <span className="shrink-0 whitespace-nowrap text-body-sm tabular-nums text-text-secondary">
+                            {formatCents(category.cents)}{" "}
+                            <span className="label-mono">
+                              {formatShare(category.share)}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2 w-full overflow-hidden rounded bg-surface-container-high">
+                          <div
+                            className="h-full rounded bg-primary"
+                            style={{ width }}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-4 text-body-sm text-text-secondary">
+                Sem saídas no período para mostrar por categoria.
+              </p>
+            )}
           </section>
 
           <section className="card" aria-labelledby="assistant-suggestions-title">

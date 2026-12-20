@@ -98,6 +98,27 @@ test.describe("Dashboard `/` (TASK-2.4)", () => {
         .first(),
     ).toBeVisible();
 
+    // ADHD-first focus band: one progress bar, one 2-minute step, real micro-wins.
+    const focus = page.getByTestId("focus-panel");
+    await expect(focus).toBeVisible();
+    await expect(
+      focus.getByRole("heading", { name: "Seu progresso e o próximo passo" }),
+    ).toBeVisible();
+    await expect(focus.getByRole("progressbar")).toBeVisible();
+    await expect(focus.getByTestId("next-step-cta")).toBeVisible();
+    await expect(focus.getByTestId("micro-wins").locator("li").first()).toBeVisible();
+
+    // Visual charts: sparklines on the KPIs + a donut of exits by category.
+    await expect(
+      page.getByRole("img", { name: /Entradas por dia no período/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Sobra acumulada dia a dia/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Donut de saídas por categoria/ }),
+    ).toBeVisible();
+
     // The carbon theme still holds on the authenticated view.
     await expect(page.locator("html")).toHaveAttribute("data-theme", "carbon");
 

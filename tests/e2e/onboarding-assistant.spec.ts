@@ -93,6 +93,19 @@ test.describe("Owner assistant + profile edit (t_7d4984d7)", () => {
     await expect(page.getByTestId("assistant-insights")).toBeVisible();
     await expect(page.getByTestId("assistant-insights")).toContainText("R$");
 
+    // Focus band + visual charts on the assistant.
+    const assistantFocus = page.getByTestId("assistant-focus");
+    await expect(assistantFocus).toBeVisible();
+    await expect(assistantFocus.getByRole("progressbar")).toBeVisible();
+    await expect(assistantFocus.getByTestId("next-step-cta")).toBeVisible();
+    await expect(page.getByTestId("assistant-charts")).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Sobra acumulada nos últimos 30 dias/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Donut de saídas por categoria/ }),
+    ).toBeVisible();
+
     // Ask a real question: fallback rules (no AI key) must cite the owner's balance.
     await page
       .getByLabel("Pergunta ao assistente")
