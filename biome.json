@@ -17,7 +17,8 @@
       "!**/.vercel",
       "!**/supabase/.temp",
       "!**/supabase/config.jsonc",
-      "!**/tests/fixtures"
+      "!**/tests/fixtures",
+      "!**/.worktrees"
     ]
   },
   "formatter": {

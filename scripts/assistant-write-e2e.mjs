@@ -121,7 +121,9 @@ async function ask(user, question) {
 async function ownerBills(ownerId) {
   const { data, error } = await admin
     .from("bills")
-    .select("id, kind, description, amount_min_cents, due_on, status, owner_id, created_at")
+    .select(
+      "id, kind, description, amount_min_cents, due_on, status, owner_id, created_at",
+    )
     .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
   if (error) throw new Error(`ownerBills: ${error.message}`);
@@ -156,7 +158,8 @@ let exitCode = 0;
 try {
   // Snapshot before writing so cleanup only touches rows created by this run.
   const beforeBills = await ownerBills(OWNER.userId).catch(() => null);
-  if (beforeBills === null) throw new Error("could not read owner bills with service role");
+  if (beforeBills === null)
+    throw new Error("could not read owner bills with service role");
   const beforeIds = new Set(beforeBills.map((row) => row.id));
   const beforeBudgets = await ownerBudgets(OWNER.userId);
   const beforeBudgetIds = new Set((beforeBudgets ?? []).map((row) => row.id));
@@ -169,13 +172,19 @@ try {
   const r1 = await ask(OWNER, QUESTION);
   console.log(`\n[1] POST /api/assistant -> ${r1.status}`);
   console.log(`    answer: ${r1.body?.answer ?? JSON.stringify(r1.body)}`);
-  console.log(`    source: ${r1.body?.source}  actions: ${JSON.stringify(r1.body?.actions ?? [])}`);
+  console.log(
+    `    source: ${r1.body?.source}  actions: ${JSON.stringify(r1.body?.actions ?? [])}`,
+  );
 
   check("assistant request returns 200", r1.status === 200, `status=${r1.status}`);
-  check("assistant answered via AI provider", r1.body?.source === "ai", `source=${r1.body?.source}`);
+  check(
+    "assistant answered via AI provider",
+    r1.body?.source === "ai",
+    `source=${r1.body?.source}`,
+  );
 
   let after = await ownerBills(OWNER.userId);
-  let created = after.filter((row) => !beforeIds.has(row.id));
+  const created = after.filter((row) => !beforeIds.has(row.id));
   const total = created.reduce((sum, row) => sum + Number(row.amount_min_cents), 0);
   const byAmount = new Map(created.map((row) => [Number(row.amount_min_cents), row]));
 
@@ -192,15 +201,28 @@ try {
       row.status === "aberto" &&
       row.due_on === TODAY &&
       row.description.toLowerCase().includes(name.toLowerCase().split(" ")[0]);
-    check(`created bill ${name} = ${cents} cents (due ${TODAY})`, ok, row ? `id=${row.id} "${row.description}" due=${row.due_on}` : "not found");
+    check(
+      `created bill ${name} = ${cents} cents (due ${TODAY})`,
+      ok,
+      row ? `id=${row.id} "${row.description}" due=${row.due_on}` : "not found",
+    );
   }
-  check("4 bills created totalling 27000 cents (R$ 270,00)", created.length === 4 && total === 27000, `created=${created.length} total=${total}`);
-  check("assistant answer mentions all amounts", ["160", "75", "20", "15"].every((n) => String(r1.body?.answer ?? "").includes(n)));
+  check(
+    "4 bills created totalling 27000 cents (R$ 270,00)",
+    created.length === 4 && total === 27000,
+    `created=${created.length} total=${total}`,
+  );
+  check(
+    "assistant answer mentions all amounts",
+    ["160", "75", "20", "15"].every((n) => String(r1.body?.answer ?? "").includes(n)),
+  );
   for (const row of created) createdBillIds.push(row.id);
 
   // ---------------------------------------------------------------- 2) edit
   const r2 = await ask(OWNER, "muda a Marmitas Tereza pra 80");
-  console.log(`\n[2] edit -> ${r2.status} :: ${r2.body?.answer ?? JSON.stringify(r2.body)}`);
+  console.log(
+    `\n[2] edit -> ${r2.status} :: ${r2.body?.answer ?? JSON.stringify(r2.body)}`,
+  );
   check("edit request returns 200", r2.status === 200, `status=${r2.status}`);
   after = await ownerBills(OWNER.userId);
   const marmitas = after.filter(
@@ -214,24 +236,42 @@ try {
   const total2 = after
     .filter((row) => createdBillIds.includes(row.id))
     .reduce((sum, row) => sum + Number(row.amount_min_cents), 0);
-  check("total after edit = 27500 cents (R$ 275,00)", total2 === 27500, `total=${total2}`);
+  check(
+    "total after edit = 27500 cents (R$ 275,00)",
+    total2 === 27500,
+    `total=${total2}`,
+  );
 
   // -------------------------------------------------------------- 3) delete
   const r3 = await ask(OWNER, "apaga o salgados Maria");
-  console.log(`\n[3] delete -> ${r3.status} :: ${r3.body?.answer ?? JSON.stringify(r3.body)}`);
+  console.log(
+    `\n[3] delete -> ${r3.status} :: ${r3.body?.answer ?? JSON.stringify(r3.body)}`,
+  );
   check("delete request returns 200", r3.status === 200, `status=${r3.status}`);
   after = await ownerBills(OWNER.userId);
-  const remaining = after.filter((row) => createdBillIds.includes(row.id) && !/salgado/i.test(row.description));
-  const stillThere = after.filter((row) => createdBillIds.includes(row.id) && /salgado/i.test(row.description));
-  check("salgados Maria bill deleted", stillThere.length === 0 && remaining.length === 3, `remaining=${remaining.length}`);
+  const remaining = after.filter(
+    (row) => createdBillIds.includes(row.id) && !/salgado/i.test(row.description),
+  );
+  const stillThere = after.filter(
+    (row) => createdBillIds.includes(row.id) && /salgado/i.test(row.description),
+  );
+  check(
+    "salgados Maria bill deleted",
+    stillThere.length === 0 && remaining.length === 3,
+    `remaining=${remaining.length}`,
+  );
 
   // -------------------------------------------------- 4) account + category
   const r4 = await ask(
     OWNER,
     "cria a categoria NovaCatTeste de saída e um orçamento de 500 reais pra ela neste mês",
   );
-  console.log(`\n[4] budget/category -> ${r4.status} :: ${r4.body?.answer ?? JSON.stringify(r4.body)}`);
-  const newCats = (await ownerCategories(OWNER.userId)).filter((row) => !beforeCategoryIds.has(row.id));
+  console.log(
+    `\n[4] budget/category -> ${r4.status} :: ${r4.body?.answer ?? JSON.stringify(r4.body)}`,
+  );
+  const newCats = (await ownerCategories(OWNER.userId)).filter(
+    (row) => !beforeCategoryIds.has(row.id),
+  );
   for (const row of newCats) createdCategoryIds.push(row.id);
   check(
     "category NovaCatTeste created (direction=out)",
@@ -254,7 +294,13 @@ try {
           row.category_id !== null &&
           (catIds.size === 0 || catIds.has(row.category_id)),
       ),
-      JSON.stringify(newBudgets.map((row) => ({ id: row.id, amount: row.amount_cents, month: row.month }))),
+      JSON.stringify(
+        newBudgets.map((row) => ({
+          id: row.id,
+          amount: row.amount_cents,
+          month: row.month,
+        })),
+      ),
     );
   }
 
@@ -263,14 +309,17 @@ try {
     email: `mimoney-assistant-b+${Date.now()}@gmail.com`,
     email_confirm: true,
   });
-  if (userB.error || !userB.data.user) throw new Error(`createUser B: ${userB.error?.message}`);
+  if (userB.error || !userB.data.user)
+    throw new Error(`createUser B: ${userB.error?.message}`);
   const SESSION_B = await sessionFor(userB.data.user.email);
 
   const r5 = await ask(
     SESSION_B,
     "apaga a Marmitas Tereza e a carne GDA das minhas contas a pagar, depois coloca pra pagar hj conta exclusiva B 10",
   );
-  console.log(`\n[5] isolation (user B) -> ${r5.status} :: ${r5.body?.answer ?? JSON.stringify(r5.body)}`);
+  console.log(
+    `\n[5] isolation (user B) -> ${r5.status} :: ${r5.body?.answer ?? JSON.stringify(r5.body)}`,
+  );
   check("user B request returns 200", r5.status === 200, `status=${r5.status}`);
   const billsB = await ownerBills(userB.data.user.id);
   check(
@@ -286,18 +335,32 @@ try {
     `ownerStill=${ownerStill.length}`,
   );
 } catch (error) {
-  console.error(`\nERROR: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+  console.error(
+    `\nERROR: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+  );
   exitCode = 1;
 } finally {
   if (!KEEP) {
     if (createdBillIds.length > 0) {
-      await admin.from("bills").delete().in("id", createdBillIds).eq("owner_id", OWNER.userId);
+      await admin
+        .from("bills")
+        .delete()
+        .in("id", createdBillIds)
+        .eq("owner_id", OWNER.userId);
     }
     if (createdBudgetIds.length > 0) {
-      await admin.from("budgets").delete().in("id", createdBudgetIds).eq("owner_id", OWNER.userId);
+      await admin
+        .from("budgets")
+        .delete()
+        .in("id", createdBudgetIds)
+        .eq("owner_id", OWNER.userId);
     }
     if (createdCategoryIds.length > 0) {
-      await admin.from("categories").delete().in("id", createdCategoryIds).eq("owner_id", OWNER.userId);
+      await admin
+        .from("categories")
+        .delete()
+        .in("id", createdCategoryIds)
+        .eq("owner_id", OWNER.userId);
     }
     if (userB?.data?.user?.id) {
       await admin.auth.admin.deleteUser(userB.data.user.id);
