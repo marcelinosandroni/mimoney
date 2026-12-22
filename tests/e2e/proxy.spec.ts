@@ -12,6 +12,27 @@ test.describe("Security headers", () => {
     expect(response?.headers()["permissions-policy"]).toContain("camera=()");
   });
 
+  test("API routes also send the hardening headers and are not indexable", async ({
+    request,
+  }) => {
+    const response = await request.get("/api/health");
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers()["x-frame-options"]).toBe("DENY");
+    expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(response.headers()["permissions-policy"]).toContain("camera=()");
+    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  });
+
+  test("robots.txt disallows crawling the private app", async ({ request }) => {
+    const response = await request.get("/robots.txt");
+
+    expect(response.status()).toBe(200);
+    const body = await response.text();
+    expect(body).toContain("Disallow: /");
+  });
+
   test("a forged x-middleware-subrequest does not bypass the proxy", async ({
     browser,
   }) => {
