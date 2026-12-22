@@ -23,6 +23,7 @@ impacto × risco; esforço: **P** ≤ 1 dia, **M** 2–4 dias, **G** ≥ 1 seman
 | 9 | **CSP + nonce** e revisão de headers (hoje só hardening básico) | `next.config.ts` agora cobre `/api/*` com nosniff/frame/referrer/permissions; falta CSP | M |
 | 10 | **Deploy contínuo de dev**: workflow que builda `develop` e re-aponta o alias `mimoney.dev` | Hoje o alias é manual (`vercel alias set`); dev fica preso a um deployment antigo | P |
 | 11 | **Teste E2E da escrita da IA no CI** (script `scripts/assistant-write-e2e.mjs` com base URL de preview) | Hoje só roda manual; regressão em tool calling passaria batido | M |
+| 11b | **Retry/backoff antes de cachear fallback de insights** | Uma falha transitória da IA (cold start) prende `insightsSource=rules` por 2 min (`INSIGHTS_CACHE_FAILURE_TTL_MS`) | P |
 
 ## P3 — melhorias contínuas
 
