@@ -16,6 +16,9 @@ const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // One worker in CI: every spec hits the same live Supabase row set, and
+  // Playwright's default worker count grows with the runner's CPUs.
+  workers: process.env.CI ? 1 : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -25,27 +28,39 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
-  // `lancamentos.spec.ts` (CRUD), `estorno-transferencia.spec.ts` (pareamento
-  // de estorno + transferência) e `importar.spec.ts` (reabre a bill das
-  // galinhas para a conciliação §3.14 e grava lotes) mudam estado compartilhado
-  // e conferem os golden numbers/contagens. Rodam DEPOIS de todos os specs
-  // read-only, em cadeia (um por vez), para não disputar os golden numbers em
-  // paralelo entre browsers.
+  // `contas-pagar.spec.ts` (pagar/receber), `lancamentos.spec.ts` (CRUD),
+  // `estorno-transferencia.spec.ts` (pareamento de estorno + transferência) e
+  // `importar.spec.ts` (reabre a bill das galinhas para a conciliação §3.14 e
+  // grava lotes) mudam estado compartilhado e conferem os golden numbers/
+  // contagens. Rodam DEPOIS de todos os specs read-only, em cadeia (um por
+  // vez), para não disputar os golden numbers em paralelo entre browsers.
   projects: [
     {
       name: "chromium",
-      testIgnore: /(lancamentos|estorno-transferencia|importar)\.spec\.ts/,
+      testIgnore: /(contas-pagar|lancamentos|estorno-transferencia|importar)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "firefox",
-      testIgnore: /(lancamentos|estorno-transferencia|importar)\.spec\.ts/,
+      testIgnore: /(contas-pagar|lancamentos|estorno-transferencia|importar)\.spec\.ts/,
+      use: { ...devices["Desktop Firefox"] },
+    },
+    {
+      name: "contas-pagar-chromium",
+      testMatch: /contas-pagar\.spec\.ts/,
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "contas-pagar-firefox",
+      testMatch: /contas-pagar\.spec\.ts/,
+      dependencies: ["contas-pagar-chromium"],
       use: { ...devices["Desktop Firefox"] },
     },
     {
       name: "lancamentos-crud-chromium",
       testMatch: /lancamentos\.spec\.ts/,
-      dependencies: ["chromium"],
+      dependencies: ["contas-pagar-firefox"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
