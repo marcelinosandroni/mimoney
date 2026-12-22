@@ -54,6 +54,14 @@ async function HomeGate() {
           displayName: assistant.facts.profile?.displayName ?? null,
           insights: assistant.insights.slice(0, 3),
           availableCents: assistant.facts.balance.availableCents,
+          focus: {
+            targetCents: assistant.facts.profile
+              ? assistant.facts.goalPlan.targetCents
+              : null,
+            uncategorizedCount: assistant.facts.uncategorizedCount,
+            suggestionCount: assistant.facts.classificationSuggestions.length,
+            openBillsCount: assistant.facts.data.billsOpen,
+          },
         }}
       />
     </div>

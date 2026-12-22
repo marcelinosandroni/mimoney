@@ -1,4 +1,6 @@
 import { formatCents, formatIsoDateShort } from "@/lib/format/currency";
+import { cumulativeSeries } from "@/shared/lib/chart-geometry";
+import { Sparkline } from "@/shared/ui";
 import type { DailyPoint } from "../snapshot";
 
 /**
@@ -14,6 +16,10 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
   );
   const totalEntries = points.reduce((total, point) => total + point.entriesCents, 0);
   const totalExits = points.reduce((total, point) => total + point.exitsCents, 0);
+  const totalNet = totalEntries - totalExits;
+  const cumulativeNet = cumulativeSeries(
+    points.map((point) => point.entriesCents - point.exitsCents),
+  );
   const columns = `repeat(${points.length}, minmax(0, 1fr))`;
 
   return (
@@ -89,6 +95,26 @@ export function DailyChart({ points }: { points: DailyPoint[] }) {
               : ""}
           </span>
         ))}
+      </div>
+
+      <div
+        className="mt-6 flex flex-col gap-2 rounded-lg border border-border-subtle bg-surface-overlay/40 px-4 py-3 sm:flex-row sm:items-center sm:gap-6"
+        data-testid="cumulative-strip"
+      >
+        <div className="shrink-0">
+          <p className="label-mono">sobra acumulada</p>
+          <p className="mt-1 text-body-md font-bold tabular-nums text-text-primary">
+            {formatCents(totalNet)}
+          </p>
+        </div>
+        <div className="min-w-0 flex-1">
+          <Sparkline
+            values={cumulativeNet}
+            label={`Sobra acumulada dia a dia no período: termina em ${formatCents(totalNet)}`}
+            tone="secondary"
+            height={36}
+          />
+        </div>
       </div>
 
       <p className="mt-5 text-body-sm text-text-secondary">
