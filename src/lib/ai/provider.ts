@@ -216,18 +216,91 @@ export interface CompleteAiOptions {
   json?: boolean;
 }
 
+/** OpenAI-compatible function/tool calling types. */
+export interface AiToolSpec {
+  type: "function";
+  function: {
+    name: string;
+    description: string;
+    parameters: Record<string, unknown>;
+  };
+}
+
+export interface AiToolCall {
+  id: string;
+  type: "function";
+  function: {
+    name: string;
+    arguments: string;
+  };
+}
+
+export type AiChatMessage =
+  | { role: "system" | "user"; content: string }
+  | {
+      role: "assistant";
+      content: string | null;
+      tool_calls?: AiToolCall[];
+    }
+  | { role: "tool"; content: string; tool_call_id: string; name?: string };
+
+export interface ChatWithAiOptions extends CompleteAiOptions {
+  tools?: readonly AiToolSpec[];
+  toolChoice?: "auto" | "none";
+}
+
+export interface AiChatResult {
+  content: string | null;
+  toolCalls: AiToolCall[];
+}
+
 function cleanContent(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const withoutReasoning = raw.replace(/[\s\S]*?<\/think>/gi, "").trim();
   return withoutReasoning.length > 0 ? withoutReasoning : null;
 }
 
-/** Calls `POST {baseUrl}/chat/completions`; returns the text or null on failure. */
-export async function completeWithAi(
+function sanitizeToolCalls(raw: unknown): AiToolCall[] {
+  if (!Array.isArray(raw)) return [];
+  const calls: AiToolCall[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const call = item as {
+      id?: unknown;
+      type?: unknown;
+      function?: { name?: unknown; arguments?: unknown };
+    };
+    const name = call.function?.name;
+    if (typeof name !== "string" || name.trim().length === 0) continue;
+    const rawArgs = call.function?.arguments;
+    const args =
+      typeof rawArgs === "string"
+        ? rawArgs
+        : rawArgs === undefined || rawArgs === null
+          ? "{}"
+          : JSON.stringify(rawArgs);
+    calls.push({
+      id:
+        typeof call.id === "string" && call.id.length > 0
+          ? call.id
+          : `call_${calls.length + 1}`,
+      type: "function",
+      function: { name: name.trim(), arguments: args },
+    });
+  }
+  return calls;
+}
+
+/**
+ * Calls `POST {baseUrl}/chat/completions` and returns the assistant message
+ * (text + any tool calls). Returns null on transport/HTTP failure so callers
+ * can fall back or report a failed step.
+ */
+export async function chatWithAi(
   config: AiConfig,
-  messages: readonly ChatMessage[],
-  options: CompleteAiOptions = {},
-): Promise<string | null> {
+  messages: readonly AiChatMessage[],
+  options: ChatWithAiOptions = {},
+): Promise<AiChatResult | null> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     authorization: `Bearer ${config.apiKey}`,
@@ -245,6 +318,10 @@ export async function completeWithAi(
   };
   if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;
   if (options.json) body.response_format = { type: "json_object" };
+  if (options.tools && options.tools.length > 0) {
+    body.tools = options.tools;
+    body.tool_choice = options.toolChoice ?? "auto";
+  }
 
   try {
     const response = await fetch(`${config.baseUrl}/chat/completions`, {
@@ -260,9 +337,18 @@ export async function completeWithAi(
     }
 
     const payload = (await response.json()) as {
-      choices?: { message?: { content?: string | null } }[];
+      choices?: {
+        message?: {
+          content?: string | null;
+          tool_calls?: unknown;
+        };
+      }[];
     };
-    return cleanContent(payload.choices?.[0]?.message?.content);
+    const message = payload.choices?.[0]?.message;
+    return {
+      content: cleanContent(message?.content),
+      toolCalls: sanitizeToolCalls(message?.tool_calls),
+    };
   } catch (error) {
     console.error(
       "[assistant] AI provider call failed:",
@@ -270,4 +356,14 @@ export async function completeWithAi(
     );
     return null;
   }
+}
+
+/** Calls `POST {baseUrl}/chat/completions`; returns the text or null on failure. */
+export async function completeWithAi(
+  config: AiConfig,
+  messages: readonly ChatMessage[] | readonly AiChatMessage[],
+  options: CompleteAiOptions = {},
+): Promise<string | null> {
+  const result = await chatWithAi(config, messages, options);
+  return result?.content ?? null;
 }

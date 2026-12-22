@@ -1,13 +1,16 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import {
   mapUserProfileRow,
   type RawUserProfileRow,
 } from "@/features/onboarding/domain/profile";
 import {
+  type AiChatMessage,
   type AiConfig,
   type AiProviderId,
+  chatWithAi,
   completeWithAi,
   type EffectiveAiConfig,
   resolveEffectiveAiConfig,
@@ -16,9 +19,10 @@ import {
 import { requireOwner } from "@/lib/auth/owner";
 import { env } from "@/lib/server/env";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
+import { type AssistantAction, runAssistantAgent } from "../domain/agent";
 import {
+  buildFactsContext,
   buildInsightsMessages,
-  buildPromptMessages,
   parseAiInsights,
   toAssistantInsights,
 } from "../domain/ai-insights";
@@ -34,6 +38,12 @@ import {
   type FactsTransactionRow,
 } from "../domain/facts";
 import { answerWithRules, buildInsights } from "../domain/insights";
+import {
+  ASSISTANT_TOOL_SPECS,
+  buildAssistantSystemPrompt,
+  parseToolCallArguments,
+} from "../domain/tools";
+import { createAssistantToolExecutor } from "./tool-executor";
 
 /**
  * Assistant application layer.
@@ -298,25 +308,138 @@ export async function loadAssistantOverview(today?: string): Promise<AssistantOv
 export interface AssistantAnswer {
   answer: string;
   source: "ai" | "fallback";
+  /** Tool calls executed during this turn (writes persist immediately). */
+  actions?: AssistantAction[];
+}
+
+interface CatalogAccountRow {
+  id: string;
+  name: string;
+  kind: string;
+  is_active: boolean;
+  usable: boolean;
+  outside_balance: boolean;
+  opening_cents: number;
+}
+
+interface CatalogCategoryRow {
+  id: string;
+  name: string;
+  direction: "in" | "out";
+  is_active: boolean;
+}
+
+const WRITE_REVALIDATE_PATHS = [
+  "/",
+  "/lancamentos",
+  "/contas",
+  "/assistente",
+  "/previsao",
+];
+
+function revalidateAfterWrites(): void {
+  for (const path of WRITE_REVALIDATE_PATHS) {
+    try {
+      revalidatePath(path);
+    } catch {
+      // Cache invalidation is best-effort; the write already persisted.
+    }
+  }
+}
+
+function summarizeActions(actions: readonly AssistantAction[]): string {
+  const ok = actions.filter((action) => action.ok);
+  const failed = actions.filter((action) => !action.ok);
+  const okText = ok.map((action) => action.summary).join(" ");
+  const failedText = failed.length
+    ? ` Não consegui: ${failed.map((action) => action.summary).join("; ")}.`
+    : "";
+  if (ok.length > 0) return `Feito: ${okText}${failedText}`;
+  return `Não foi possível concluir o pedido: ${failed.map((action) => action.summary).join("; ")}.`;
 }
 
 /**
- * Answers a question with the configured AI provider, or the deterministic
- * rules engine when no key is set (or the provider fails).
+ * Answers a question or executes a financial request with the configured AI
+ * provider using function/tool calling (create/edit/delete accounts,
+ * transactions, categories, bills and budgets via RLS session client). Falls
+ * back to the deterministic rules engine only when no provider is configured
+ * or the provider fails without executing any tool.
  */
 export async function askAssistant(question: string): Promise<AssistantAnswer> {
   const { ownerId, facts, effective } = await loadFactsAndConfig();
   const rulesInsights = buildInsights(facts);
+  const today = todayInSaoPaulo();
 
   if (effective.config) {
-    const aiAnswer = await completeWithAi(
-      effective.config,
-      buildPromptMessages(question, facts, rulesInsights),
-      { sessionId: sessionIdForUser(ownerId), maxTokens: 800 },
+    const config = effective.config;
+    const supabase = await createSupabaseServerClient();
+    const [accountsCatalog, categoriesCatalog] = await Promise.all([
+      supabase
+        .from("accounts")
+        .select("id, name, kind, is_active, usable, outside_balance, opening_cents")
+        .eq("owner_id", ownerId)
+        .order("name", { ascending: true })
+        .returns<CatalogAccountRow[]>(),
+      supabase
+        .from("categories")
+        .select("id, name, direction, is_active")
+        .eq("owner_id", ownerId)
+        .order("name", { ascending: true })
+        .returns<CatalogCategoryRow[]>(),
+    ]);
+
+    const context = {
+      today,
+      ...buildFactsContext(facts, rulesInsights),
+      accounts_catalog: accountsCatalog.data ?? [],
+      categories_catalog: categoriesCatalog.data ?? [],
+    };
+    const messages: AiChatMessage[] = [
+      { role: "system", content: buildAssistantSystemPrompt(today) },
+      {
+        role: "user",
+        content: `Dados do usuário (JSON):\n${JSON.stringify(context)}\n\nPedido do usuário: ${question}`,
+      },
+    ];
+
+    const executor = createAssistantToolExecutor({ supabase, ownerId, today });
+    const result = await runAssistantAgent({
+      messages,
+      tools: ASSISTANT_TOOL_SPECS,
+      maxSteps: 5,
+      callModel: (conversation) =>
+        chatWithAi(config, conversation, {
+          sessionId: sessionIdForUser(ownerId),
+          maxTokens: 1200,
+          tools: ASSISTANT_TOOL_SPECS,
+        }),
+      parseArguments: (name, rawArguments) => {
+        const parsed = parseToolCallArguments(name, rawArguments);
+        return parsed.ok
+          ? { ok: true, args: parsed.args }
+          : { ok: false, error: parsed.error };
+      },
+      executeTool: (name, args) => executor(name, args),
+    });
+
+    const wroteSomething = result.actions.some(
+      (action) => action.ok && !action.tool.startsWith("list_"),
     );
-    if (aiAnswer) {
-      return { answer: aiAnswer, source: "ai" };
+    if (wroteSomething) revalidateAfterWrites();
+
+    if (result.answer) {
+      return { answer: result.answer, source: "ai", actions: result.actions };
     }
+    if (result.actions.length > 0) {
+      return {
+        answer: summarizeActions(result.actions),
+        source: "ai",
+        actions: result.actions,
+      };
+    }
+    console.error(
+      "[assistant] AI tool loop failed without actions; using rules fallback",
+    );
   }
 
   return {
