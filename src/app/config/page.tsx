@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { AccountsPanel } from "./_components/accounts-panel";
 import { AiPanel } from "./_components/ai-panel";
+import { AuditPanel } from "./_components/audit-panel";
 import { CategoriesPanel } from "./_components/categories-panel";
 import { ConfigNav } from "./_components/config-nav";
 import { McpDocs } from "./_components/mcp-docs";
@@ -96,6 +97,7 @@ async function ConfigContent({ searchParams }: ConfigPageProps) {
         <AccountsPanel accounts={data.accounts} error={data.accountsError} />
         <CategoriesPanel categories={data.categories} error={data.categoriesError} />
         <TokensPanel tokens={data.tokens} error={data.tokensError} />
+        <AuditPanel rows={data.audit} error={data.auditError} />
         <McpDocs />
       </div>
     </main>

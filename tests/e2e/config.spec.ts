@@ -310,9 +310,17 @@ test.describe("Config `/config` (TASK-6.4)", () => {
       });
       expect(forbidden.status, "read token em tool write").toBe(403);
 
-      // --- Revoga pela UI → flash de confirmação e linha "revogado".
+      // --- Revoga pela UI em dois passos: o primeiro clique só pede
+      // confirmação (nada é revogado), o segundo submete → flash de confirmação
+      // e linha "revogado".
       await createdRow.getByRole("button", { name: "Revogar" }).click();
-      await expect(page).toHaveURL(/\/config\?ok=token-revogado#tokens/, {
+      await expect(createdRow).toContainText("ativo");
+      const confirmRevoke = createdRow.getByRole("button", {
+        name: `Confirmar revogação do token ${tokenName}`,
+      });
+      await expect(confirmRevoke).toBeVisible();
+      await confirmRevoke.click();
+      await expect(page).toHaveURL(/\/config\?ok=token-revogado/, {
         timeout: 30_000,
       });
       await expect(

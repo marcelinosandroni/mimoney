@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import type { McpTokenRow } from "@/lib/mcp/token-service";
 import {
@@ -43,6 +43,67 @@ function CreateSubmitButton() {
 
 function tokenStatus(row: McpTokenRow): "active" | "revoked" {
   return row.revokedAt ? "revoked" : "active";
+}
+
+function CopyTokenButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="btn-secondary tap-target mt-3 px-3 text-body-sm"
+    >
+      {copied ? "Copiado!" : "Copiar token"}
+    </button>
+  );
+}
+
+/** Two-step revoke: the first click asks for confirmation, never auto-submits. */
+function RevokeTokenForm({ id, name }: { id: string; name: string }) {
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        className="btn-secondary tap-target px-3 text-body-sm"
+      >
+        Revogar
+      </button>
+    );
+  }
+
+  return (
+    <form action={revokeTokenFormAction} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={id} />
+      <button
+        type="submit"
+        className="btn-primary tap-target px-3 text-body-sm"
+        aria-label={`Confirmar revogação do token ${name}`}
+      >
+        Confirmar revogação
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirming(false)}
+        className="btn-secondary tap-target px-3 text-body-sm"
+      >
+        Cancelar
+      </button>
+    </form>
+  );
 }
 
 /**
@@ -164,6 +225,7 @@ export function TokensPanel({
           >
             {state.created.token}
           </code>
+          <CopyTokenButton value={state.created.token} />
         </div>
       ) : null}
 
@@ -231,15 +293,7 @@ export function TokensPanel({
                     </td>
                     <td>
                       {status === "active" ? (
-                        <form action={revokeTokenFormAction}>
-                          <input type="hidden" name="id" value={token.id} />
-                          <button
-                            type="submit"
-                            className="btn-secondary tap-target px-3 text-body-sm"
-                          >
-                            Revogar
-                          </button>
-                        </form>
+                        <RevokeTokenForm id={token.id} name={token.name} />
                       ) : (
                         <span className="whitespace-nowrap font-mono text-body-sm text-text-secondary">
                           {fmtTimestamp(token.revokedAt)}
