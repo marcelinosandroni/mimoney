@@ -78,6 +78,15 @@ export const TYPING_MS = 42;
 export const LINE_GAP_MS = 620;
 /** Milliseconds before the notification appears. Long enough not to ambush. */
 export const NOTIFY_DELAY_MS = 1600;
+/**
+ * Milliseconds the notification lingers after the message has finished typing.
+ *
+ * The notice is fixed in the bottom-right corner, so while it is up it covers whatever
+ * the page put there — on a phone that was the assistant's submit button, and a click
+ * that never lands is the same as no button. It leaves on its own; the × is for
+ * whoever does not want to wait.
+ */
+export const NOTICE_DWELL_MS = 4000;
 
 /**
  * The four lines, as a plain array, so a test can assert the copy without rendering.
