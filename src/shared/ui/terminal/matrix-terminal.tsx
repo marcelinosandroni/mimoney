@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LINE_GAP_MS,
   MESSAGES,
+  NOTICE_DWELL_MS,
   NOTIFY_DELAY_MS,
   resolveLocale,
   TYPING_MS,
@@ -84,6 +85,17 @@ export function MatrixTerminal({
     setDismissed(true);
     setNotified(false);
   }, []);
+
+  // The notice leaves on its own once the message has been read. It is fixed in the
+  // bottom-right corner, so staying forever meant covering whatever the page put there
+  // — on a phone the assistant's "Perguntar" button could not be clicked at all until
+  // the visitor noticed the ×. An invitation that cannot be refused is not an
+  // invitation, and the launcher it falls back to is the way in for anyone who wants it.
+  useEffect(() => {
+    if (!notified || dismissed || open || !complete) return;
+    const timer = setTimeout(dismissNotice, NOTICE_DWELL_MS);
+    return () => clearTimeout(timer);
+  }, [notified, dismissed, open, complete, dismissNotice]);
 
   const openTerminal = useCallback(() => {
     setOpen(true);
