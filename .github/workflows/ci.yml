@@ -57,6 +57,13 @@ jobs:
     # the worker host. The worker opens the PR and stops; ci-watcher watches it.
     runs-on: ubuntu-latest
     needs: quality
+    # Every e2e run hits the SAME live Supabase owner rows (golden numbers,
+    # lancamentos/contas-pagar write then clean up). A per-ref concurrency
+    # group lets two PRs run e2e at once and pollute each other's balance —
+    # serialize e2e across refs instead.
+    concurrency:
+      group: e2e-shared-supabase
+      cancel-in-progress: false
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
