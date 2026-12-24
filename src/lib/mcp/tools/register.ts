@@ -15,6 +15,7 @@ import {
 import { buildImportBatchTools, type ImportBatchSource } from "./import-batches";
 import { buildReadTools, type ReadSource } from "./read";
 import { buildTransferTools, type TransferManageSource } from "./transfers";
+import { type AccountWriteSource, buildWriteAccountTools } from "./write-accounts";
 import { type BillWriteSource, buildWriteBillTools } from "./write-bills";
 import { buildWriteImportTools, type ImportWriteSource } from "./write-import";
 import {
@@ -189,6 +190,30 @@ const lazyImportWriteSource: ImportWriteSource = {
   run: async (ownerId, input) => (await getImportWriteSource()).run(ownerId, input),
 };
 
+let realAccountWriteSource: AccountWriteSource | null = null;
+
+async function getAccountWriteSource(): Promise<AccountWriteSource> {
+  if (!realAccountWriteSource) {
+    const mod = await import("./write-accounts-source");
+    realAccountWriteSource = mod.createSupabaseAccountWriteSource();
+  }
+  return realAccountWriteSource;
+}
+
+const lazyAccountWriteSource: AccountWriteSource = {
+  accounts: async (ownerId) => (await getAccountWriteSource()).accounts(ownerId),
+  getAccount: async (ownerId, accountId) =>
+    (await getAccountWriteSource()).getAccount(ownerId, accountId),
+  insertAccount: async (ownerId, account) =>
+    (await getAccountWriteSource()).insertAccount(ownerId, account),
+  updateAccount: async (ownerId, account) =>
+    (await getAccountWriteSource()).updateAccount(ownerId, account),
+  countLinked: async (ownerId, accountId) =>
+    (await getAccountWriteSource()).countLinked(ownerId, accountId),
+  deleteAccount: async (ownerId, accountId) =>
+    (await getAccountWriteSource()).deleteAccount(ownerId, accountId),
+};
+
 const lazySource: ReadSource = {
   accounts: async (ownerId) => (await getSource()).accounts(ownerId),
   transactions: async (ownerId) => (await getSource()).transactions(ownerId),
@@ -205,6 +230,9 @@ export function registerBuiltinTools(): void {
     registerTool(tool);
   }
   for (const tool of buildBudgetWriteTools(lazyBudgetSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildWriteAccountTools(lazyAccountWriteSource)) {
     registerTool(tool);
   }
   for (const tool of buildWriteTransactionTools(lazyWriteSource)) {

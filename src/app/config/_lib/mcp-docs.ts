@@ -1,11 +1,9 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 21 tools below mirror the plan §6.1 table plus the MIMONEY-MCP budget
- * and finance CRUD tools (9 read + 12 write). The list is
- * static on purpose: the docs page documents the full contract even on a build
- * where a subset of handlers is registered, and unit tests pin the tool names
- * and the production URL.
+ * The 24 tools below are the live MCP surface (10 read + 14 write), including
+ * the budget/finance CRUD and the account CRUD. The list is
+ * static on purpose: unit tests pin the tool names and the production URL.
  */
 
 export const MCP_ENDPOINT_URL = "https://mimoney.marcelinosandroni.com/api/mcp";
@@ -31,6 +29,13 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     scope: "read",
     description:
       "Saldo disponível (caixa + C6 + liquidez diária), cartões separados e itens fora do caixa.",
+    exampleArgs: { date: "2026-12-18" },
+  },
+  {
+    name: "list_accounts",
+    scope: "read",
+    description:
+      "Lista as contas com saldo atual em uma data (padrão hoje) pela regra do get_balance: bucket, kind, usable, abertura e movimentação.",
     exampleArgs: { date: "2026-12-18" },
   },
   {
@@ -241,6 +246,32 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       dependentes: 2,
       saude: 94000,
       dental: 2121,
+    },
+  },
+  {
+    name: "upsert_account",
+    scope: "write",
+    description:
+      "Cria (sem id) ou edita (com id) uma conta: name único, kind cash|bank|liquidity, usable, outside_balance e opening_cents.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      name: "Caixa principal",
+      kind: "cash",
+      usable: true,
+      outside_balance: false,
+      opening_cents: 50000,
+      dry_run: false,
+    },
+  },
+  {
+    name: "delete_account",
+    scope: "write",
+    description:
+      "Exclui uma conta vazia; recusa com erro de domínio se houver lançamentos ou transferências vinculadas.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      account_id: ACCOUNT_ID_EXAMPLE,
+      dry_run: true,
     },
   },
 ] as const;

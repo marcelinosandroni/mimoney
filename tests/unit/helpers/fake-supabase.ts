@@ -28,7 +28,7 @@ type Filter = { col: string; value?: unknown; values?: unknown[]; negate?: boole
 const UNIQUE_KEYS: Record<string, string[][]> = {
   mcp_tokens: [["token_hash"], ["id"]],
   mcp_idempotency: [["owner_id", "tool", "idempotency_key"], ["id"]],
-  accounts: [["owner_id", "id"], ["id"]],
+  accounts: [["owner_id", "id"], ["owner_id", "name"], ["id"]],
   categories: [["owner_id", "id"], ["id"]],
   bills: [["owner_id", "id"]], // composite PK since multiuser_isolation migration
   transactions: [["owner_id", "external_hash"], ["id"]],
