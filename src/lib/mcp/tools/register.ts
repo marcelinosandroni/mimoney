@@ -12,7 +12,9 @@ import {
   buildBudgetReadTools,
   buildBudgetWriteTools,
 } from "./budgets";
+import { buildImportBatchTools, type ImportBatchSource } from "./import-batches";
 import { buildReadTools, type ReadSource } from "./read";
+import { buildTransferTools, type TransferManageSource } from "./transfers";
 import { type AccountWriteSource, buildWriteAccountTools } from "./write-accounts";
 import { type BillWriteSource, buildWriteBillTools } from "./write-bills";
 import { buildWriteImportTools, type ImportWriteSource } from "./write-import";
@@ -134,6 +136,42 @@ const lazyBillWriteSource: BillWriteSource = {
     (await getBillWriteSource()).linkBillPayment(ownerId, billId, status, transactionId),
   linkRefund: async (ownerId, refundId, purchaseId) =>
     (await getBillWriteSource()).linkRefund(ownerId, refundId, purchaseId),
+  deleteBill: async (ownerId, billId) =>
+    (await getBillWriteSource()).deleteBill(ownerId, billId),
+};
+
+let realTransferManageSource: TransferManageSource | null = null;
+
+async function getTransferManageSource(): Promise<TransferManageSource> {
+  if (!realTransferManageSource) {
+    const mod = await import("./transfers-source");
+    realTransferManageSource = mod.createSupabaseTransferManageSource();
+  }
+  return realTransferManageSource;
+}
+
+const lazyTransferManageSource: TransferManageSource = {
+  listTransfers: async (ownerId) =>
+    (await getTransferManageSource()).listTransfers(ownerId),
+  getTransfer: async (ownerId, transferId) =>
+    (await getTransferManageSource()).getTransfer(ownerId, transferId),
+  deleteTransfer: async (ownerId, transferId) =>
+    (await getTransferManageSource()).deleteTransfer(ownerId, transferId),
+};
+
+let realImportBatchSource: ImportBatchSource | null = null;
+
+async function getImportBatchSource(): Promise<ImportBatchSource> {
+  if (!realImportBatchSource) {
+    const mod = await import("./import-batches-source");
+    realImportBatchSource = mod.createSupabaseImportBatchSource();
+  }
+  return realImportBatchSource;
+}
+
+const lazyImportBatchSource: ImportBatchSource = {
+  listImportBatches: async (ownerId) =>
+    (await getImportBatchSource()).listImportBatches(ownerId),
 };
 
 let realImportWriteSource: ImportWriteSource | null = null;
@@ -183,7 +221,7 @@ const lazySource: ReadSource = {
   salary: async (ownerId) => (await getSource()).salary(ownerId),
 };
 
-/** Registers the read tools + budget tools (MCP-03) + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3) + create_transfer (TASK-4.4) + import/payroll (TASK-4.5). */
+/** Registers the read tools + budget tools (MCP-03) + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3) + create_transfer (TASK-4.4) + import/payroll (TASK-4.5) + transfer/import-batch CRUD (MIMONEY-MCP-04). */
 export function registerBuiltinTools(): void {
   for (const tool of buildReadTools(lazySource)) {
     registerTool(tool);
@@ -191,10 +229,10 @@ export function registerBuiltinTools(): void {
   for (const tool of buildBudgetReadTools(lazyBudgetSource)) {
     registerTool(tool);
   }
-  for (const tool of buildWriteAccountTools(lazyAccountWriteSource)) {
+  for (const tool of buildBudgetWriteTools(lazyBudgetSource)) {
     registerTool(tool);
   }
-  for (const tool of buildBudgetWriteTools(lazyBudgetSource)) {
+  for (const tool of buildWriteAccountTools(lazyAccountWriteSource)) {
     registerTool(tool);
   }
   for (const tool of buildWriteTransactionTools(lazyWriteSource)) {
@@ -206,7 +244,13 @@ export function registerBuiltinTools(): void {
   for (const tool of buildWriteTransferTools(lazyTransferWriteSource)) {
     registerTool(tool);
   }
+  for (const tool of buildTransferTools(lazyTransferManageSource)) {
+    registerTool(tool);
+  }
   for (const tool of buildWriteImportTools(lazyImportWriteSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildImportBatchTools(lazyImportBatchSource)) {
     registerTool(tool);
   }
 }
