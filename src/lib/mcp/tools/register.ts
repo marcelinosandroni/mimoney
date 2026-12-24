@@ -7,6 +7,11 @@
  */
 
 import { registerTool } from "../registry";
+import {
+  type BudgetSource,
+  buildBudgetReadTools,
+  buildBudgetWriteTools,
+} from "./budgets";
 import { buildReadTools, type ReadSource } from "./read";
 import { type BillWriteSource, buildWriteBillTools } from "./write-bills";
 import { buildWriteImportTools, type ImportWriteSource } from "./write-import";
@@ -15,6 +20,30 @@ import {
   type TransactionWriteSource,
 } from "./write-transactions";
 import { buildWriteTransferTools, type TransferWriteSource } from "./write-transfers";
+
+let realBudgetSource: BudgetSource | null = null;
+
+async function getBudgetSource(): Promise<BudgetSource> {
+  if (!realBudgetSource) {
+    const mod = await import("./budgets-source");
+    realBudgetSource = mod.createSupabaseBudgetSource();
+  }
+  return realBudgetSource;
+}
+
+const lazyBudgetSource: BudgetSource = {
+  listBudgets: async (ownerId, filter) =>
+    (await getBudgetSource()).listBudgets(ownerId, filter),
+  getBudget: async (ownerId, id) => (await getBudgetSource()).getBudget(ownerId, id),
+  findBudget: async (ownerId, categoryId, month) =>
+    (await getBudgetSource()).findBudget(ownerId, categoryId, month),
+  findCategory: async (ownerId, categoryId) =>
+    (await getBudgetSource()).findCategory(ownerId, categoryId),
+  insertBudget: async (ownerId, values) =>
+    (await getBudgetSource()).insertBudget(ownerId, values),
+  updateBudget: async (ownerId, id, values) =>
+    (await getBudgetSource()).updateBudget(ownerId, id, values),
+};
 
 let realSource: ReadSource | null = null;
 
@@ -129,9 +158,15 @@ const lazySource: ReadSource = {
   salary: async (ownerId) => (await getSource()).salary(ownerId),
 };
 
-/** Registers the read tools + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3) + create_transfer (TASK-4.4) + import/payroll (TASK-4.5). */
+/** Registers the read tools + budget tools (MCP-03) + transaction write tools (TASK-4.2) + bill/refund write tools (TASK-4.3) + create_transfer (TASK-4.4) + import/payroll (TASK-4.5). */
 export function registerBuiltinTools(): void {
   for (const tool of buildReadTools(lazySource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildBudgetReadTools(lazyBudgetSource)) {
+    registerTool(tool);
+  }
+  for (const tool of buildBudgetWriteTools(lazyBudgetSource)) {
     registerTool(tool);
   }
   for (const tool of buildWriteTransactionTools(lazyWriteSource)) {

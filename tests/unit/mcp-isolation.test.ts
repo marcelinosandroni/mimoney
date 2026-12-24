@@ -205,6 +205,25 @@ function seed() {
       due_on: "2026-12-15",
     }),
   ]);
+
+  fakeSupabase.seed("budgets", [
+    {
+      id: "budget-a1",
+      owner_id: OWNER_A,
+      category_id: "cat-a1",
+      month: "2026-11-01",
+      amount_cents: 40000,
+      note: "A nov",
+    },
+    {
+      id: "budget-b1",
+      owner_id: OWNER_B,
+      category_id: null,
+      month: "2026-11-01",
+      amount_cents: 90000,
+      note: "B geral",
+    },
+  ]);
 }
 
 async function mcpPost(
@@ -491,6 +510,162 @@ describe("MCP multi-tenant isolation (2nd user, real handler + service_role sour
 
     // A's own row was never mutated by B's writes
     expect(aRowAfterUpdate?.amount_cents).toBe(1234);
+  });
+
+  it("budget tools: owner-scoped read/write, in-place upsert, dry_run no-op, 409 conflict", async () => {
+    // A upserts a category budget in 2026-12
+    const upA = await callTool(TOKEN_A, "upsert_budget", {
+      category_id: "cat-a1",
+      month: "2026-12",
+      amount_cents: 50000,
+      idempotency_key: "budget-a-key-0001",
+    });
+    expect(upA.status).toBe(200);
+    expect(upA.result?.isError).toBeFalsy();
+    const aBudget = payloadOf(upA.result).budget as {
+      id: string;
+      amountCents: number;
+      month: string;
+      categoryName: string;
+    };
+    expect(aBudget.amountCents).toBe(50000);
+    expect(aBudget.month).toBe("2026-12");
+    expect(aBudget.categoryName).toBe("Mercado A");
+    expect(tableRows("budgets").find((row) => row.id === aBudget.id)?.owner_id).toBe(
+      OWNER_A,
+    );
+
+    // get_budget by month + category returns it (A only)
+    const getA = await callTool(TOKEN_A, "get_budget", {
+      month: "2026-12",
+      category_id: "cat-a1",
+    });
+    expect(getA.result?.isError).toBeFalsy();
+    expect(payloadOf(getA.result).budget).toMatchObject({
+      id: aBudget.id,
+      amountCents: 50000,
+      categoryName: "Mercado A",
+    });
+
+    // same (owner, category, month) updates in place, no duplicate row
+    const upA2 = await callTool(TOKEN_A, "upsert_budget", {
+      category_id: "cat-a1",
+      month: "2026-12",
+      amount_cents: 70000,
+      idempotency_key: "budget-a-key-0002",
+    });
+    expect(upA2.result?.isError).toBeFalsy();
+    expect(payloadOf(upA2.result).action).toBe("update");
+    expect(payloadOf(upA2.result).budget).toMatchObject({
+      id: aBudget.id,
+      amountCents: 70000,
+    });
+    expect(
+      tableRows("budgets").filter(
+        (row) =>
+          row.owner_id === OWNER_A &&
+          row.month === "2026-12-01" &&
+          row.category_id === "cat-a1",
+      ),
+    ).toHaveLength(1);
+
+    // dry_run:true previews and persists nothing
+    const dry = await callTool(TOKEN_A, "upsert_budget", {
+      category_id: "cat-a1",
+      month: "2027-01",
+      amount_cents: 12345,
+      idempotency_key: "budget-a-dry-0001",
+      dry_run: true,
+    });
+    expect(dry.result?.isError).toBeFalsy();
+    expect(payloadOf(dry.result).dryRun).toBe(true);
+    expect(tableRows("budgets").some((row) => row.month === "2027-01-01")).toBe(false);
+
+    // B cannot read A's budget (by key or id); A cannot read B's budget
+    const bReadA = await callTool(TOKEN_B, "get_budget", {
+      month: "2026-12",
+      category_id: "cat-a1",
+    });
+    expect(bReadA.result?.isError).toBe(true);
+    const bReadAId = await callTool(TOKEN_B, "get_budget", { id: aBudget.id });
+    expect(bReadAId.result?.isError).toBe(true);
+    const aReadB = await callTool(TOKEN_A, "get_budget", { id: "budget-b1" });
+    expect(aReadB.result?.isError).toBe(true);
+
+    // list_budgets is scoped per owner (A never sees B rows and vice-versa)
+    const listA = payloadOf((await callTool(TOKEN_A, "list_budgets", {})).result);
+    const listB = payloadOf((await callTool(TOKEN_B, "list_budgets", {})).result);
+    const jsonA = JSON.stringify(listA);
+    const jsonB = JSON.stringify(listB);
+    expect(jsonA).toContain(aBudget.id);
+    expect(jsonA).toContain("budget-a1");
+    expect(jsonA).not.toContain("budget-b1");
+    expect(jsonB).toContain("budget-b1");
+    expect(jsonB).not.toContain(aBudget.id);
+    expect(jsonB).not.toContain("budget-a1");
+
+    // B cannot reference A's category nor overwrite A's budget id
+    const bUpsertA = await callTool(TOKEN_B, "upsert_budget", {
+      id: aBudget.id,
+      category_id: "cat-a1",
+      month: "2026-12",
+      amount_cents: 1,
+      idempotency_key: "budget-b-key-0001",
+    });
+    expect(bUpsertA.result?.isError).toBe(true);
+    expect(
+      tableRows("budgets").find(
+        (row) => row.id === aBudget.id && row.owner_id === OWNER_A,
+      )?.amount_cents,
+    ).toBe(70000);
+
+    // B creates its own general budget for the same month (category_id null)
+    const bGen = await callTool(TOKEN_B, "upsert_budget", {
+      month: "2026-12",
+      amount_cents: 30000,
+      idempotency_key: "budget-b-key-0002",
+    });
+    expect(bGen.result?.isError).toBeFalsy();
+    expect(payloadOf(bGen.result).budget).toMatchObject({
+      categoryId: null,
+      categoryName: null,
+      amountCents: 30000,
+    });
+    // A's row untouched
+    expect(
+      tableRows("budgets").find(
+        (row) => row.id === aBudget.id && row.owner_id === OWNER_A,
+      )?.amount_cents,
+    ).toBe(70000);
+
+    // same idempotency_key with a different payload -> HTTP 409 (JSON-RPC -32009)
+    const conflict = await callTool(TOKEN_A, "upsert_budget", {
+      category_id: "cat-a1",
+      month: "2026-12",
+      amount_cents: 99999,
+      idempotency_key: "budget-a-key-0001",
+    });
+    expect(conflict.status).toBe(409);
+    expect(
+      tableRows("budgets").find(
+        (row) => row.id === aBudget.id && row.owner_id === OWNER_A,
+      )?.amount_cents,
+    ).toBe(70000);
+
+    // replay with the same payload + key returns the stored result (no new row)
+    const before = tableRows("budgets").length;
+    const replay = await callTool(TOKEN_A, "upsert_budget", {
+      category_id: "cat-a1",
+      month: "2026-12",
+      amount_cents: 50000,
+      idempotency_key: "budget-a-key-0001",
+    });
+    expect(replay.status).toBe(200);
+    expect(payloadOf(replay.result).budget).toMatchObject({
+      id: aBudget.id,
+      amountCents: 50000,
+    });
+    expect(tableRows("budgets").length).toBe(before);
   });
 
   it("audit_log: each row belongs to the token owner; B's audit view excludes A", async () => {

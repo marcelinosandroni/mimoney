@@ -26,7 +26,7 @@ at 4 MB.
 | Scope | Allowed tools |
 | --- | --- |
 | `read` | the 5 read tools |
-| `write` | the 5 read tools + the 9 write tools |
+| `write` | the 7 read tools + the 10 write tools |
 | `admin` | same tool access as `write` (reserved for CLI/UI token routing + audit) |
 
 `tools/list` only advertises tools the token's scope allows. Calling a write
@@ -62,7 +62,7 @@ is per instance best-effort (same store used for token mutations in
 `src/lib/server/rate-limit.ts`), which is enough to stop runaway scripts and
 accidental retry loops.
 
-## Tools (14 = 5 read + 9 write)
+## Tools (17 = 7 read + 10 write)
 
 ### Read — scope `read`
 
@@ -73,6 +73,8 @@ accidental retry loops.
 | `get_realized` | `from`, `to` (required, inclusive) | Period totals `entriesCents`, `exitsCents`, `netCents`, `consideredCount`, `grossCount`, `excluded`, `refunds`, `byCategory`, `byDay`. Excludes refunds, paired/voided purchases and transfers. |
 | `get_forecast` | `as_of?` (default today), `to?` (default 31/12 of `as_of`) | Day-by-day projected balance (`disponivelHojeCents`, `dinheiroFinalCents`, `cartoes`, `totalCents`), open bills in the window, salary estimate and scenarios. |
 | `list_bills` | `status?` (`aberto`\|`pago`\|`recebido`\|`condicional`\|`retido`\|`zerado`\|`a_renegociar`), `due_before?` (ISO date, inclusive; bills without a due date excluded) | Bills ordered by due date, priority, id; amounts in cents (`amountMinCents`/`amountMaxCents`). |
+| `get_budget` | `id?` **or** `month` (`YYYY-MM`) + `category_id?` (id; null/omitted = general budget) | One row from `budgets` (`id`, `categoryId`, `categoryName`, `month`, `amountCents`/`amountBrl`, `note`), always scoped to the token owner. |
+| `list_budgets` | `month?` (`YYYY-MM`), `category_id?` (id; `null` = general only; omitted = all) | Owner's budgets newest month first (`count`, `budgets[]`), each with category name and amounts in cents. |
 
 ### Write — scope `write`
 
@@ -90,10 +92,11 @@ and accepts `dry_run` (boolean). Unknown keys are rejected (strict schemas).
 | `create_transfer` | `from_account_id`, `to_account_id` (distinct, active), `amount_cents` (>0 int), `occurred_on`, `description?`, `kind?` (`cdb_apply`\|`cdb_redeem`\|`internal`) | Atomic two-leg pair (`out` + `in`, same amount/date/`transfer_id`) via the `create_transfer` RPC — never a single leg. Returns `{ transfer, legs }`. |
 | `import_extrato` | `kind` (`caixa`\|`alelo`), `csv_base64` **or** `csv` (plain text), `filename?` | Parses, dedupes by `external_hash` against the ledger, inserts only new rows, records an `import_batches` entry and reconciles. Returns a compact report (`lines`, `imported`, `duplicates`, `errors`, `reconciled`) — never the CSV. |
 | `compute_payroll` | `gross_cents`, `vale_cents?`, `dependents?` (0..20), `health_cents?`, `dental_cents?`, `other_deductions_cents?`, `irrf_mode?` (`dependent` default \| `simplified` \| `auto`) | Pure INSS/IRRF 2026 calculation; persists nothing (`dry_run` irrelevant). |
+| `upsert_budget` | `id?`, `category_id?` (null/omitted = general), `month` (`YYYY-MM`), `amount_cents` (>0 int), `note?` | Creates or updates the single row for `(owner, category, month)` respecting the unique index (null category is its own key); without `id` updates in place, with `id` updates that row and refuses moving onto another occupied `(category, month)`. Category must belong to the owner. `dry_run` returns `{ dryRun: true, action, budget }` and writes nothing. |
 
 ## Write envelope (idempotency, dry_run, 409)
 
-All 9 write tools wrap their domain args with:
+All 10 write tools wrap their domain args with:
 
 ```json
 {

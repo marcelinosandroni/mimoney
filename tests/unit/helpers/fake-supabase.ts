@@ -23,7 +23,7 @@ export interface FakeResult {
   error: FakeDbError | null;
 }
 
-type Filter = { col: string; value: unknown };
+type Filter = { col: string; value?: unknown; values?: unknown[] };
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
   mcp_tokens: [["token_hash"], ["id"]],
@@ -36,11 +36,13 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
   audit_log: [["id"]],
   payroll_settings: [["owner_id", "id"]],
   import_batches: [["id"]],
+  budgets: [["owner_id", "category_id", "month"]],
 };
 
 function matches(row: Row, filters: Filter[]): boolean {
   return filters.every((filter) => {
     const value = row[filter.col] ?? null;
+    if (filter.values !== undefined) return filter.values.includes(value);
     return value === (filter.value ?? null);
   });
 }
@@ -109,6 +111,11 @@ class FakeQuery implements PromiseLike<FakeResult> {
 
   is(col: string, value: unknown): this {
     this.filters.push({ col, value });
+    return this;
+  }
+
+  in(col: string, values: unknown[]): this {
+    this.filters.push({ col, values });
     return this;
   }
 
