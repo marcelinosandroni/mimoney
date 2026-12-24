@@ -25,7 +25,7 @@ at 4 MB.
 
 | Scope | Allowed tools |
 | --- | --- |
-| `read` | the 5 read tools |
+| `read` | the 7 read tools |
 | `write` | the 7 read tools + the 10 write tools |
 | `admin` | same tool access as `write` (reserved for CLI/UI token routing + audit) |
 
@@ -144,7 +144,7 @@ enforced in code, not by the database:
 - Automated proof: `tests/unit/mcp-isolation.test.ts` drives the real
   `handleMcpRequest` + real sources against an in-memory fake `supabaseAdmin`
   with **no implicit owner filtering**, with two owners A/B: token B reads only
-  B's data on all 5 read tools, cannot update/delete/mark-paid/transfer/refund
+  B's data on all 7 read tools, cannot update/delete/mark-paid/transfer/refund
   A's rows, idempotency keys are per owner, B never sees A's audit rows. The
   live-service variant is `pnpm check:isolation` (`scripts/check-isolation.mjs`,
   creates and deletes a throwaway second user).

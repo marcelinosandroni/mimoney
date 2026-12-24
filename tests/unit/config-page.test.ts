@@ -21,6 +21,8 @@ const EXPECTED_TOOLS = [
   "get_realized",
   "get_forecast",
   "list_bills",
+  "get_budget",
+  "list_budgets",
   "create_transaction",
   "update_transaction",
   "delete_transaction",
@@ -30,15 +32,16 @@ const EXPECTED_TOOLS = [
   "mark_bill_paid",
   "import_extrato",
   "compute_payroll",
+  "upsert_budget",
 ];
 
 describe("/config MCP docs (TASK-6.4)", () => {
-  it("lists the 14 tools from plan §6.1 (5 read + 9 write) with pt-BR descriptions", () => {
-    expect(MCP_DOCS_TOOLS).toHaveLength(14);
+  it("lists the 17 tools from docs/mcp.md (7 read + 10 write) with pt-BR descriptions", () => {
+    expect(MCP_DOCS_TOOLS).toHaveLength(17);
     expect(MCP_DOCS_TOOLS.map((tool) => tool.name)).toEqual(EXPECTED_TOOLS);
-    expect(new Set(MCP_DOCS_TOOLS.map((tool) => tool.name)).size).toBe(14);
-    expect(MCP_READ_TOOL_COUNT).toBe(5);
-    expect(MCP_WRITE_TOOL_COUNT).toBe(9);
+    expect(new Set(MCP_DOCS_TOOLS.map((tool) => tool.name)).size).toBe(17);
+    expect(MCP_READ_TOOL_COUNT).toBe(7);
+    expect(MCP_WRITE_TOOL_COUNT).toBe(10);
 
     for (const tool of MCP_DOCS_TOOLS) {
       expect(tool.description.trim().length).toBeGreaterThan(20);

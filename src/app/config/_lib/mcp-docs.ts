@@ -1,7 +1,7 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 14 tools below mirror the plan §6.1 table (5 read + 9 write). The list is
+ * The 17 tools below mirror docs/mcp.md (7 read + 10 write). The list is
  * static on purpose: the docs page documents the full contract even on a build
  * where a subset of handlers is registered, and unit tests pin the tool names
  * and the production URL.
@@ -63,6 +63,20 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     scope: "read",
     description: "Lista contas/dívidas com filtros de status e vencimento.",
     exampleArgs: { status: "aberto", due_before: "2026-12-31" },
+  },
+  {
+    name: "get_budget",
+    scope: "read",
+    description:
+      "Retorna um orçamento mensal por id ou por month (YYYY-MM) + category_id (null/omitido = orçamento geral).",
+    exampleArgs: { month: "2026-12", category_id: null },
+  },
+  {
+    name: "list_budgets",
+    scope: "read",
+    description:
+      "Lista os orçamentos mensais do dono, filtrando por month (YYYY-MM) e category_id (null = só o geral; omitido = todos).",
+    exampleArgs: { month: "2026-12" },
   },
   {
     name: "create_transaction",
@@ -177,6 +191,20 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       dependentes: 2,
       saude: 94000,
       dental: 2121,
+    },
+  },
+  {
+    name: "upsert_budget",
+    scope: "write",
+    description:
+      "Cria ou atualiza o orçamento único de (owner, category_id, month); aceita dry_run e exige idempotency_key.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      category_id: null,
+      month: "2026-12",
+      amount_cents: 150000,
+      note: "Orçamento geral do mês",
+      dry_run: true,
     },
   },
 ] as const;
