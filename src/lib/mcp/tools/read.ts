@@ -456,6 +456,19 @@ function compareBills(a: Bill, b: Bill): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+// ------------------------------------------------------------- list_accounts
+
+const ListAccountsInput = z
+  .object({
+    date: z.iso
+      .date()
+      .optional()
+      .describe("Data de referência YYYY-MM-DD (America/Sao_Paulo). Padrão: hoje."),
+  })
+  .strict();
+
+type AccountBucket = "available" | "cards" | "outside";
+
 // --------------------------------------------------------------- tool builder
 
 export function buildReadTools(
@@ -625,5 +638,96 @@ export function buildReadTools(
       }),
   };
 
-  return [getBalance, listTransactions, getRealized, getForecast, listBills];
+  const listAccounts: ToolDefinition = {
+    name: "list_accounts",
+    title: "Contas com saldo",
+    description:
+      "Lista as contas ativas do dono com o saldo atual em uma data (padrão hoje, America/Sao_Paulo), pela mesma regra do get_balance (caixa + bancos + liquidez; cartões em bucket próprio; contas não usáveis ou outside_balance fora do disponível). Cada conta traz kind, usable, outsideBalance, cardMask, openingCents, transactionsCents, balanceCents e bucket (available|cards|outside). Valores em centavos e BRL formatado.",
+    scope: "read",
+    inputSchema: toInputSchema(ListAccountsInput),
+    handler: (input, context) =>
+      run("list_accounts", ListAccountsInput, input, async ({ date }) => {
+        const asOf = date ?? today();
+        const [accounts, transactions] = await Promise.all([
+          source.accounts(context.ownerId),
+          source.transactions(context.ownerId),
+        ]);
+        const balance = computeBalance({
+          accounts,
+          transactions: transactions.map(toBalanceTransaction),
+          asOf,
+        });
+
+        const lines = new Map<
+          string,
+          {
+            bucket: AccountBucket;
+            openingCents: number;
+            transactionsCents: number;
+            balanceCents: number;
+          }
+        >();
+        for (const line of balance.components) {
+          lines.set(line.accountId, {
+            bucket: "available",
+            openingCents: line.openingCents,
+            transactionsCents: line.transactionsCents,
+            balanceCents: line.balanceCents,
+          });
+        }
+        for (const line of balance.cards) {
+          lines.set(line.accountId, {
+            bucket: "cards",
+            openingCents: line.openingCents,
+            transactionsCents: line.transactionsCents,
+            balanceCents: line.balanceCents,
+          });
+        }
+        for (const line of balance.outside) {
+          lines.set(line.accountId, {
+            bucket: "outside",
+            openingCents: line.openingCents,
+            transactionsCents: line.transactionsCents,
+            balanceCents: line.balanceCents,
+          });
+        }
+
+        const rows = accounts.map((account) => {
+          const line = lines.get(account.id);
+          if (!line) {
+            throw new Error(`conta ${account.id} ficou fora do cálculo de saldo`);
+          }
+          return {
+            id: account.id,
+            name: account.name ?? account.id,
+            kind: account.kind,
+            usable: account.usable ?? true,
+            outsideBalance: account.outside_balance ?? false,
+            cardMask: account.card_mask ?? null,
+            openingCents: line.openingCents,
+            transactionsCents: line.transactionsCents,
+            balanceCents: line.balanceCents,
+            balanceBrl: formatBrl(line.balanceCents),
+            bucket: line.bucket,
+          };
+        });
+
+        return ok({
+          asOf,
+          count: rows.length,
+          availableCents: balance.availableCents,
+          availableBrl: formatBrl(balance.availableCents),
+          accounts: rows,
+        });
+      }),
+  };
+
+  return [
+    getBalance,
+    listAccounts,
+    listTransactions,
+    getRealized,
+    getForecast,
+    listBills,
+  ];
 }
