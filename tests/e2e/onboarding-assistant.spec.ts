@@ -43,6 +43,11 @@ function loadEnv(): Env | null {
   return { url, serviceKey, email };
 }
 
+/**
+ * O Supabase é compartilhado por todo ref em CI: um `generateLink` de outro run
+ * rotaciona o token único e o callback cai em `/login?erro=link-invalido`. Pedir
+ * um link novo e repetir é mais honesto do que falhar pela corrida do vizinho.
+ */
 async function signInWithMagicLink(
   page: Page,
   baseURL: string,
@@ -50,18 +55,80 @@ async function signInWithMagicLink(
   email: string,
   next: string,
 ) {
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-    options: { redirectTo: `${baseURL}/auth/callback?next=${encodeURIComponent(next)}` },
-  });
-  expect(error, "admin.generateLink").toBeNull();
-  const tokenHash = data?.properties?.hashed_token;
-  expect(tokenHash, "hashed_token").toBeTruthy();
-  if (!tokenHash) throw new Error("missing hashed_token");
-  await page.goto(
-    `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`,
-  );
+  const attempts = 4;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+      options: {
+        redirectTo: `${baseURL}/auth/callback?next=${encodeURIComponent(next)}`,
+      },
+    });
+    expect(error, "admin.generateLink").toBeNull();
+    const tokenHash = data?.properties?.hashed_token;
+    expect(tokenHash, "hashed_token").toBeTruthy();
+    if (!tokenHash) throw new Error("missing hashed_token");
+    await page.goto(
+      `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=${encodeURIComponent(next)}`,
+    );
+    if (!page.url().includes("erro=link-invalido")) return;
+  }
+}
+
+function todaySaoPaulo(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function centsToBrl(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  const reais = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const cent = String(abs % 100).padStart(2, "0");
+  return `${sign}R$ ${reais},${cent}`;
+}
+
+/**
+ * O disponível que o assistente cita vem de `computeBalance` com asOf = hoje:
+ * abertura + transações (in soma, out subtrai) das contas de caixa/banco que
+ * são usáveis e não estão fora do saldo. Ler do banco mantém a asserção real
+ * mesmo quando outro ref mexe nas linhas do owner em paralelo.
+ */
+async function expectedAvailableCents(admin: SupabaseClient): Promise<number> {
+  const today = todaySaoPaulo();
+  const [accountsResult, rowsResult] = await Promise.all([
+    admin.from("accounts").select("id, kind, usable, outside_balance, opening_cents"),
+    admin
+      .from("transactions")
+      .select("account_id, direction, amount_cents")
+      .lte("occurred_on", today),
+  ]);
+  expect(accountsResult.error, "accounts").toBeNull();
+  expect(rowsResult.error, "transactions").toBeNull();
+  const rows = rowsResult.data ?? [];
+  let available = 0;
+  for (const account of accountsResult.data ?? []) {
+    if (
+      account.kind === "card" ||
+      account.usable === false ||
+      account.outside_balance === true
+    ) {
+      continue;
+    }
+    let balance = account.opening_cents ?? 0;
+    for (const row of rows) {
+      if (row.account_id !== account.id) continue;
+      balance += row.direction === "in" ? row.amount_cents : -row.amount_cents;
+    }
+    available += balance;
+  }
+  return available;
 }
 
 /**
@@ -130,7 +197,20 @@ test.describe("Owner assistant + profile edit (t_7d4984d7)", () => {
     await page.getByRole("button", { name: "Perguntar" }).click();
     const reply = page.locator('ul[aria-live="polite"] li').first();
     await expect(reply).toBeVisible({ timeout: 30_000 });
-    await expect(reply).toContainText("R$ 1.892,56");
+    // "Responde com números reais": o valor citado tem que ser o disponível
+    // que o banco tem agora — não um golden que outro run em CI pode mover.
+    await expect
+      .poll(
+        async () => {
+          const text = (await reply.textContent()) ?? "";
+          return text.includes(centsToBrl(await expectedAvailableCents(admin)));
+        },
+        {
+          message: "assistant reply cites the owner's current available balance",
+          timeout: 15_000,
+        },
+      )
+      .toBe(true);
 
     mkdirSync(SHOTS, { recursive: true });
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -276,7 +356,9 @@ test.describe("Multiuser onboarding", () => {
         page.getByRole("heading", { name: "Seu assistente financeiro" }),
       ).toBeVisible({ timeout: 30_000 });
       await expect(page.getByText("E2E Boas Vindas")).toHaveCount(0);
-      await expect(page.getByText("R$ 1.892,56")).toHaveCount(0);
+      await expect(
+        page.getByText(centsToBrl(await expectedAvailableCents(admin))),
+      ).toHaveCount(0);
     } finally {
       await admin.auth.admin.deleteUser(userId);
     }

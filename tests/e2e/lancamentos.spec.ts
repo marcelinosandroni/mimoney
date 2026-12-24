@@ -11,20 +11,18 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * com o service_role e troca o `token_hash` em `/auth/callback`, então toda
  * leitura/escrita roda sob RLS com a sessão do owner. O teste cria, filtra
  * (período, conta, categoria, direção), edita e exclui um lançamento e confere
- * que os KPIs de `/` refletem cada passo, restaurando os números golden ao
- * final. A limpeza via service_role garante que uma falha no meio não deixe
- * resíduo no ledger.
+ * que os KPIs de `/` refletem cada passo, restaurando os números ao início. A
+ * limpeza via service_role garante que uma falha no meio não deixe resíduo no
+ * ledger.
+ *
+ * O Supabase é o mesmo para todo ref em CI: outro run pode girar o magic link
+ * do owner (`link-invalido`) ou deixar uma linha `E2E 2.5 ...` no mesmo dia.
+ * Por isso o login tenta de novo com um link novo, as contagens de filtro
+ * batem com o banco e os KPIs são conferidos como delta sobre a linha de base.
  */
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SCREENSHOT = resolve(ROOT, "docs/screenshots/lancamentos.png");
-
-const GOLDEN = {
-  available: "R$ 1.892,56",
-  entries: "R$ 10.247,00",
-  exits: "R$ 8.129,49",
-  net: "R$ 2.117,51",
-} as const;
 
 function loadEnv(): { url: string; serviceKey: string; email: string } | null {
   const file = resolve(ROOT, ".env.local");
@@ -45,20 +43,34 @@ function loadEnv(): { url: string; serviceKey: string; email: string } | null {
 
 type Admin = SupabaseClient;
 
+/**
+ * O Supabase é compartilhado por todo ref em CI: um `generateLink` de outro run
+ * rotaciona o token único e o callback cai em `/login?erro=link-invalido`. Pedir
+ * um link novo e repetir é mais honesto do que falhar pela corrida do vizinho.
+ */
 async function loginAsOwner(page: Page, baseURL: string, admin: Admin, email: string) {
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-    options: { redirectTo: `${baseURL}/auth/callback?next=%2Flancamentos` },
-  });
-  expect(error, "admin.generateLink").toBeNull();
-  const tokenHash = data?.properties?.hashed_token;
-  expect(tokenHash, "hashed_token").toBeTruthy();
-  if (!tokenHash) throw new Error("missing hashed_token");
+  const attempts = 4;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email,
+      options: { redirectTo: `${baseURL}/auth/callback?next=%2Flancamentos` },
+    });
+    expect(error, "admin.generateLink").toBeNull();
+    const tokenHash = data?.properties?.hashed_token;
+    expect(tokenHash, "hashed_token").toBeTruthy();
+    if (!tokenHash) throw new Error("missing hashed_token");
 
-  await page.goto(
-    `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=%2Flancamentos`,
-  );
+    await page.goto(
+      `/auth/callback?token_hash=${encodeURIComponent(tokenHash)}&type=magiclink&next=%2Flancamentos`,
+    );
+    const landed = await page
+      .waitForURL(/\/lancamentos/, { timeout: 10_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (landed) return;
+    if (!page.url().includes("erro=link-invalido")) break;
+  }
   await expect(page).toHaveURL(/\/lancamentos/);
 }
 
@@ -66,6 +78,29 @@ async function expectKpi(page: Page, label: string, value: string) {
   const card = page.locator(".card-metric").filter({ hasText: label });
   await expect(card, `KPI ${label}`).toHaveCount(1);
   await expect(card, `KPI ${label}`).toContainText(value);
+}
+
+/** "R$ 1.892,56" → 189256. The value is the second <p> of the KPI card. */
+function brlToCents(text: string): number {
+  const match = /R\$\s?([\d.]+),(\d{2})/.exec(text);
+  if (!match?.[1] || !match[2]) throw new Error(`not a BRL amount: ${text}`);
+  return Number(match[1].replace(/\./g, "")) * 100 + Number(match[2]);
+}
+
+function centsToBrl(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  const reais = Math.floor(abs / 100)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const cent = String(abs % 100).padStart(2, "0");
+  return `${sign}R$ ${reais},${cent}`;
+}
+
+async function kpiCents(page: Page, label: string): Promise<number> {
+  const card = page.locator(".card-metric").filter({ hasText: label });
+  await expect(card, `KPI ${label}`).toHaveCount(1);
+  return brlToCents((await card.locator("p").nth(1).textContent()) ?? "");
 }
 
 async function totalLabel(page: Page): Promise<string> {
@@ -156,6 +191,21 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       ).toBeVisible();
       await expect(page.getByRole("heading", { name: "Novo lançamento" })).toBeVisible();
 
+      // Linha de base dos KPIs: outro ref pode estar rodando no mesmo owner,
+      // então o que se prova é o delta de cada passo (123,45 e depois 200,00).
+      await page.goto("/");
+      await expect(
+        page.getByRole("heading", { name: "Seu realizado em números" }),
+      ).toBeVisible();
+      const baseline = {
+        available: await kpiCents(page, "disponível"),
+        entries: await kpiCents(page, "entrou"),
+        exits: await kpiCents(page, "saiu"),
+        net: await kpiCents(page, "sobrou"),
+      };
+      await page.goto("/lancamentos");
+      await expect(page.getByRole("heading", { name: "Novo lançamento" })).toBeVisible();
+
       // ---------------------------------------------------------------- criar
       await page.fill("#tx-occurred-on", day);
       await page.selectOption("#tx-account", account.id);
@@ -188,7 +238,17 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await expect(
         page.getByRole("heading", { name: "Lançamentos filtrados" }),
       ).toBeVisible();
-      await expect.poll(() => totalLabel(page)).toBe(expectedTotal(1));
+      // O total do filtro é o que o banco tem para ele — outro run no mesmo
+      // dia/conta/categoria entra na conta, e o marcador deste run segue único.
+      const expectedFiltered = await countAdmin(admin, {
+        from: day,
+        to: day,
+        accountId: account.id,
+        categoryId: category.id,
+        direction: "out",
+      });
+      expect(expectedFiltered).toBeGreaterThanOrEqual(1);
+      await expect.poll(() => totalLabel(page)).toBe(expectedTotal(expectedFiltered));
 
       const filteredRow = page.locator("tbody tr").filter({ hasText: marker });
       await expect(filteredRow).toHaveCount(1);
@@ -229,10 +289,10 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await expect(
         page.getByRole("heading", { name: "Seu realizado em números" }),
       ).toBeVisible();
-      await expectKpi(page, "disponível", "R$ 1.769,11");
-      await expectKpi(page, "entrou", GOLDEN.entries);
-      await expectKpi(page, "saiu", "R$ 8.252,94");
-      await expectKpi(page, "sobrou", "R$ 1.994,06");
+      await expectKpi(page, "disponível", centsToBrl(baseline.available - 12345));
+      await expectKpi(page, "entrou", centsToBrl(baseline.entries));
+      await expectKpi(page, "saiu", centsToBrl(baseline.exits + 12345));
+      await expectKpi(page, "sobrou", centsToBrl(baseline.net - 12345));
 
       // --------------------------------------------------------------- editar
       const filterUrl = `/lancamentos?from=${day}&to=${day}&accountId=${account.id}&categoryId=${category.id}&direction=out`;
@@ -259,10 +319,10 @@ test.describe("Lançamentos (TASK-2.5)", () => {
 
       // ------------------------------------------ KPI depois de editar
       await page.goto("/");
-      await expectKpi(page, "disponível", "R$ 1.692,56");
-      await expectKpi(page, "entrou", GOLDEN.entries);
-      await expectKpi(page, "saiu", "R$ 8.329,49");
-      await expectKpi(page, "sobrou", "R$ 1.917,51");
+      await expectKpi(page, "disponível", centsToBrl(baseline.available - 20000));
+      await expectKpi(page, "entrou", centsToBrl(baseline.entries));
+      await expectKpi(page, "saiu", centsToBrl(baseline.exits + 20000));
+      await expectKpi(page, "sobrou", centsToBrl(baseline.net - 20000));
 
       // -------------------------------------------------------------- excluir
       await page.goto(filterUrl);
@@ -274,17 +334,27 @@ test.describe("Lançamentos (TASK-2.5)", () => {
       await expect(page).toHaveURL(/\/lancamentos\?ok=excluido$/);
       await expect(page.getByText("Lançamento excluído.", { exact: true })).toBeVisible();
       await page.goto(filterUrl);
-      await expect.poll(() => totalLabel(page)).toBe(expectedTotal(0));
-      await expect(
-        page.getByText("Nenhum lançamento encontrado.", { exact: true }),
-      ).toBeVisible();
+      await expect(page.locator("tbody tr").filter({ hasText: edited })).toHaveCount(0);
+      const remaining = await countAdmin(admin, {
+        from: day,
+        to: day,
+        accountId: account.id,
+        categoryId: category.id,
+        direction: "out",
+      });
+      await expect.poll(() => totalLabel(page)).toBe(expectedTotal(remaining));
+      if (remaining === 0) {
+        await expect(
+          page.getByText("Nenhum lançamento encontrado.", { exact: true }),
+        ).toBeVisible();
+      }
 
-      // --------------------------------- KPI volta aos números golden
+      // --------------------------------- KPI volta à linha de base
       await page.goto("/");
-      await expectKpi(page, "disponível", GOLDEN.available);
-      await expectKpi(page, "entrou", GOLDEN.entries);
-      await expectKpi(page, "saiu", GOLDEN.exits);
-      await expectKpi(page, "sobrou", GOLDEN.net);
+      await expectKpi(page, "disponível", centsToBrl(baseline.available));
+      await expectKpi(page, "entrou", centsToBrl(baseline.entries));
+      await expectKpi(page, "saiu", centsToBrl(baseline.exits));
+      await expectKpi(page, "sobrou", centsToBrl(baseline.net));
     } finally {
       await cleanup();
     }

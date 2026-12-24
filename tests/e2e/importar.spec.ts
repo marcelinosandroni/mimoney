@@ -104,6 +104,19 @@ async function billRow(admin: Admin) {
   };
 }
 
+async function countBills(admin: Admin): Promise<number> {
+  // Only the 37 golden bills count. Another ref's concurrent Playwright run
+  // (see the e2e concurrency queue in ci.yml) can seed/settle `e2e-*`
+  // fixtures in the shared Supabase in the middle of this spec; those are
+  // not part of the golden baseline this assertion protects.
+  const { count, error } = await admin
+    .from("bills")
+    .select("*", { count: "exact", head: true })
+    .not("id", "like", "e2e-%");
+  expect(error, "admin count bills").toBeNull();
+  return count ?? 0;
+}
+
 async function batchIds(admin: Admin): Promise<Set<string>> {
   const { data, error } = await admin.from("import_batches").select("id");
   expect(error, "admin batch ids").toBeNull();
@@ -138,11 +151,7 @@ test.describe("Importar `/importar` (TASK-6.3)", () => {
     expect(initialJean, "uma única saída de 110 para as galinhas").toHaveLength(1);
     expect(initialJean[0]?.id).toBe(linkedTransactionId);
 
-    const { count: initialBillCount, error: billCountError } = await admin
-      .from("bills")
-      .select("*", { count: "exact", head: true });
-    expect(billCountError).toBeNull();
-    expect(initialBillCount).toBe(TOTAL_BILLS);
+    expect(await countBills(admin)).toBe(TOTAL_BILLS);
 
     const batchesBefore = await batchIds(admin);
 
@@ -240,10 +249,7 @@ test.describe("Importar `/importar` (TASK-6.3)", () => {
       expect(billAfter.status).toBe("pago");
       expect(billAfter.paid_transaction_id).toBe(linkedTransactionId);
       expect(await jean110Transactions(admin)).toHaveLength(1);
-      const { count: billCountAfter } = await admin
-        .from("bills")
-        .select("*", { count: "exact", head: true });
-      expect(billCountAfter).toBe(TOTAL_BILLS);
+      expect(await countBills(admin)).toBe(TOTAL_BILLS);
 
       const { data: caixaBatch, error: caixaBatchError } = await admin
         .from("import_batches")
