@@ -111,6 +111,8 @@ export interface BillWriteSource {
     transactionId: string,
   ): Promise<boolean>;
   linkRefund(ownerId: string, refundId: string, purchaseId: string): Promise<void>;
+  /** Deletes the bill row scoped by owner; false when nothing matched. */
+  deleteBill(ownerId: string, billId: string): Promise<boolean>;
 }
 
 export interface BillWriteToolOptions {
@@ -591,6 +593,67 @@ function buildLinkRefund(
   });
 }
 
+// ------------------------------------------------------------------ delete_bill
+
+const DeleteBillInput = z.object({
+  bill_id: z.string().trim().min(1).describe("Id da conta/dívida na tabela bills."),
+});
+
+function buildDeleteBill(
+  source: BillWriteSource,
+  options: BillWriteToolOptions,
+): ToolDefinition {
+  return buildWriteTool({
+    name: "delete_bill",
+    title: "Excluir conta/dívida",
+    description:
+      "Exclui uma conta/dívida (tabela bills) do dono. Recusa com erro claro quando a conta está PAGA (paid_transaction_id preenchido ou lançamento com external_hash bill:<id>:<YYYY-MM>): desfaça o pagamento antes de excluir — nunca apaga histórico financeiro vinculado. Conta sem pagamento é removida e some de list_bills. Exige token scope write, idempotency_key (retry com a mesma chave não exclui duas vezes) e aceita dry_run=true (valida e devolve a prévia sem excluir). Retorna { deleted: true, id, bill }.",
+    schema: DeleteBillInput,
+    ...(options.store ? { store: options.store } : {}),
+    body: async (args, context: WriteBodyContext) => {
+      const bill = await source.getBill(context.ownerId, args.bill_id);
+      if (!bill) return fail("Conta não encontrada.");
+
+      // A paid bill carries a linked ledger row (mark_bill_paid writes
+      // external_hash = bill:<id>:<YYYY-MM> and sets paid_transaction_id).
+      // Deleting the bill would orphan that payment, so block with a clear
+      // message instead.
+      const paymentPrefix = `bill:${bill.id}:`;
+      const rows = await source.getTransactions(context.ownerId);
+      const payments = rows.filter(
+        (row) =>
+          row.id === bill.paidTransactionId ||
+          (row.externalHash?.startsWith(paymentPrefix) ?? false),
+      );
+      if (bill.paidTransactionId !== null || payments.length > 0) {
+        const refs = payments.map((row) => row.id).join(", ");
+        return fail(
+          `Não é possível excluir a conta ${bill.id}: ela está paga e possui lançamento vinculado${
+            refs ? ` (${refs})` : ""
+          }. Desfaça o pagamento/lançamento antes de excluir a conta.`,
+        );
+      }
+
+      const payload = {
+        dryRun: context.dryRun,
+        action: "delete",
+        deleted: false,
+        id: bill.id,
+        bill: billView(bill),
+      };
+      if (context.dryRun) return ok(payload);
+
+      try {
+        const deleted = await source.deleteBill(context.ownerId, bill.id);
+        if (!deleted) return fail("Conta não encontrada.");
+      } catch (error) {
+        return fail(`delete_bill falhou: ${errorMessage(error)}`);
+      }
+      return ok({ ...payload, dryRun: false, deleted: true });
+    },
+  });
+}
+
 // ----------------------------------------------------------------- tool builder
 
 export function buildWriteBillTools(
@@ -601,6 +664,7 @@ export function buildWriteBillTools(
     buildUpsertBill(source, options),
     buildMarkBillPaid(source, options),
     buildLinkRefund(source, options),
+    buildDeleteBill(source, options),
   ];
 }
 

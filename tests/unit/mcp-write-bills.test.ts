@@ -138,6 +138,9 @@ function makeMemorySource(seed?: {
       if (!refund) throw new Error(`refund ${refundId} not found`);
       refund.refundOfId = purchaseId;
     },
+    async deleteBill(_ownerId, billId) {
+      return bills.delete(billId);
+    },
   };
   return source;
 }

@@ -38,8 +38,8 @@ function ToolCard({ tool }: { tool: McpDocTool }) {
 }
 
 /**
- * `/config` — MCP documentation: endpoint, Bearer auth, scopes, the 14 tools
- * (5 read + 9 write) with pt-BR descriptions and curl examples, and the Hermes
+ * `/config` — MCP documentation: endpoint, Bearer auth, scopes, the 24 tools
+ * (10 read + 14 write) with pt-BR descriptions and curl examples, and the Hermes
  * client snippet. Endpoint is the production URL (`mimoney.marcelinosandroni.com`).
  */
 export function McpDocs() {

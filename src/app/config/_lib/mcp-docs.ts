@@ -1,8 +1,8 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 17 tools below are the live MCP surface (6 read + 11 write), including
- * the account CRUD from MIMONEY-MCP-02. The list is
+ * The 24 tools below are the live MCP surface (10 read + 14 write), including
+ * the budget/finance CRUD and the account CRUD. The list is
  * static on purpose: unit tests pin the tool names and the production URL.
  */
 
@@ -69,6 +69,34 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     scope: "read",
     description: "Lista contas/dívidas com filtros de status e vencimento.",
     exampleArgs: { status: "aberto", due_before: "2026-12-31" },
+  },
+  {
+    name: "get_budget",
+    scope: "read",
+    description:
+      "Consulta um orçamento mensal por id ou por mês + categoria (null = geral), sempre do dono do token.",
+    exampleArgs: { month: "2026-12", category_id: null },
+  },
+  {
+    name: "list_budgets",
+    scope: "read",
+    description:
+      "Lista os orçamentos mensais do dono, filtrando por mês e categoria (null = só o geral).",
+    exampleArgs: { month: "2026-12" },
+  },
+  {
+    name: "list_transfers",
+    scope: "read",
+    description:
+      "Lista transferências do dono no período, com as duas pernas, contas de origem/destino e tipo.",
+    exampleArgs: { from: "2026-12-01", to: "2026-12-31", limit: 50 },
+  },
+  {
+    name: "list_import_batches",
+    scope: "read",
+    description:
+      "Lista lotes de importação (caixa/alelo) com linhas, duplicatas, erros e status de conciliação.",
+    exampleArgs: { kind: "caixa", limit: 20 },
   },
   {
     name: "create_transaction",
@@ -157,6 +185,41 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       idempotency_key: "exemplo-0007",
       bill_id: "conta-exemplo",
       paid_on: "2026-12-18",
+    },
+  },
+  {
+    name: "delete_bill",
+    scope: "write",
+    description:
+      "Exclui uma conta/dívida não paga; recusa conta paga com lançamento vinculado e aceita dry_run.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      bill_id: "conta-exemplo",
+      dry_run: true,
+    },
+  },
+  {
+    name: "delete_transfer",
+    scope: "write",
+    description:
+      "Exclui a transferência e as duas pernas do livro-caixa de forma atômica, devolvendo o saldo.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      transfer_id: "00000000-0000-4000-8000-000000000006",
+      dry_run: true,
+    },
+  },
+  {
+    name: "upsert_budget",
+    scope: "write",
+    description:
+      "Cria ou atualiza um orçamento mensal por mês + categoria (null = geral), sem duplicar a chave.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0012",
+      category_id: null,
+      month: "2026-12",
+      amount_cents: 150000,
+      note: "Orçamento geral",
     },
   },
   {
