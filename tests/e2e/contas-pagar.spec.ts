@@ -84,9 +84,29 @@ async function loginAsOwner(
 }
 
 async function clearFixtures(admin: Admin) {
-  await admin.from("bills").update({ paid_transaction_id: null }).like("id", "e2e-%");
-  await admin.from("bills").delete().like("id", "e2e-%");
-  await admin.from("transactions").delete().like("external_hash", "bill:e2e-%");
+  // Unlink first: transactions cannot be deleted while a bill points at them.
+  const unlink = await admin
+    .from("bills")
+    .update({ paid_transaction_id: null })
+    .like("id", "e2e-%");
+  if (unlink.error) throw unlink.error;
+  const bills = await admin.from("bills").delete().like("id", "e2e-%");
+  if (bills.error) throw bills.error;
+  const txs = await admin
+    .from("transactions")
+    .delete()
+    .like("external_hash", "bill:e2e-%");
+  if (txs.error) throw txs.error;
+}
+
+/** Fresh client so cleanup still runs after a test timeout aborts the body. */
+async function clearFixturesFromEnv() {
+  const env = loadEnv();
+  if (!env) return;
+  const admin = createClient(env.url, env.serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  await clearFixtures(admin);
 }
 
 async function seedFixtures(admin: Admin) {
@@ -205,10 +225,25 @@ async function openPayForm(page: Page, billId: string) {
 }
 
 test.describe("Pagar/receber `/contas` (TASK-6.2)", () => {
+  // Safety net: on timeout Playwright aborts the body without running its
+  // `finally`; without this the `e2e-*` bills/transactions stay in the shared
+  // database and break every later spec that asserts the golden numbers.
+  test.afterEach(async () => {
+    await clearFixturesFromEnv();
+  });
+
+  test.afterAll(async () => {
+    await clearFixturesFromEnv();
+  });
+
   test("pagar gera transação única + próximo vencimento; receber idem", async ({
     page,
     baseURL,
   }) => {
+    // Pay + idempotent retry + receive against the live Supabase: 30s default
+    // is not enough (chromium hit 30s and timed out).
+    test.setTimeout(120_000);
+
     const env = loadEnv();
     test.skip(!env, "Needs .env.local with Supabase service_role + ALLOWED_EMAIL");
     if (!env) return;

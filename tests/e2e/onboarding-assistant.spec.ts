@@ -64,6 +64,22 @@ async function signInWithMagicLink(
   );
 }
 
+/**
+ * The Matrix opener is fixed in the bottom-right corner, and on a phone it lands on top
+ * of the assistant's "Perguntar" button — the click is swallowed and the test times out
+ * with nothing visibly wrong. Pressing the notice's × is the same move a visitor makes,
+ * and a locator handler runs it only while the notice is actually on screen, so the
+ * race with the notice appearing (or leaving on its own) does not decide the test.
+ */
+async function dismissMatrixOpener(page: Page) {
+  await page.addLocatorHandler(page.getByTestId("matrix-notice"), async (notice) => {
+    await notice
+      .getByRole("button", { name: "dispensar" })
+      .click({ timeout: 2_000 })
+      .catch(() => {});
+  });
+}
+
 test.describe("Owner assistant + profile edit (t_7d4984d7)", () => {
   test("dashboard shows the assistant teaser and /assistente answers with real numbers", async ({
     page,
@@ -77,6 +93,7 @@ test.describe("Owner assistant + profile edit (t_7d4984d7)", () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    await dismissMatrixOpener(page);
     await signInWithMagicLink(page, baseURL, admin, env.email, "/");
     await expect(page).toHaveURL(/\/$/);
     await expect(
@@ -92,6 +109,19 @@ test.describe("Owner assistant + profile edit (t_7d4984d7)", () => {
     });
     await expect(page.getByTestId("assistant-insights")).toBeVisible();
     await expect(page.getByTestId("assistant-insights")).toContainText("R$");
+
+    // Focus band + visual charts on the assistant.
+    const assistantFocus = page.getByTestId("assistant-focus");
+    await expect(assistantFocus).toBeVisible();
+    await expect(assistantFocus.getByRole("progressbar")).toBeVisible();
+    await expect(assistantFocus.getByTestId("next-step-cta")).toBeVisible();
+    await expect(page.getByTestId("assistant-charts")).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Sobra acumulada nos últimos 30 dias/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: /Donut de saídas por categoria/ }),
+    ).toBeVisible();
 
     // Ask a real question: fallback rules (no AI key) must cite the owner's balance.
     await page
@@ -141,6 +171,7 @@ test.describe("Multiuser onboarding", () => {
     if (!userId) return;
 
     try {
+      await dismissMatrixOpener(page);
       await signInWithMagicLink(page, baseURL, admin, email, "/");
       await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
       await expect(
@@ -226,6 +257,7 @@ test.describe("Multiuser onboarding", () => {
     if (!userId) return;
 
     try {
+      await dismissMatrixOpener(page);
       await signInWithMagicLink(page, baseURL, admin, email, "/");
       await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
       await page.getByRole("button", { name: "Pular por agora" }).click();

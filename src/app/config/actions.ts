@@ -7,6 +7,7 @@ import {
   createToken,
   revokeToken,
 } from "@/lib/mcp/token-service";
+import { checkRateLimit, TOKEN_MUTATION_LIMIT } from "@/lib/server/rate-limit";
 import { createSupabaseServerClient } from "@/lib/server/supabase/server";
 import { requireConfigOwner } from "./_lib/owner";
 import {
@@ -109,6 +110,15 @@ export async function createTokenAction(
 ): Promise<TokenActionState> {
   const owner = await requireConfigOwner();
 
+  const limit = checkRateLimit(`mcp-token:${owner.id}`, TOKEN_MUTATION_LIMIT);
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      message:
+        "Muitas tentativas de criar tokens. Aguarde alguns minutos e tente de novo.",
+    };
+  }
+
   const parsed = parseTokenCreateForm(formData);
   if (!parsed.success) {
     return { ok: false, message: parsed.message, fieldErrors: parsed.fieldErrors };
@@ -158,6 +168,9 @@ export async function createTokenAction(
 /** Revokes a token (sets `revoked_at`). Next /api/mcp call with it → 401. */
 export async function revokeTokenFormAction(formData: FormData): Promise<void> {
   const owner = await requireConfigOwner();
+
+  const limit = checkRateLimit(`mcp-token:${owner.id}`, TOKEN_MUTATION_LIMIT);
+  if (!limit.allowed) go("erro=token-limite#tokens");
 
   const id = formData.get("id");
   if (typeof id !== "string" || id.trim().length === 0) {

@@ -5,6 +5,7 @@ import type {
 } from "@/features/onboarding/domain/profile";
 import { type AccountKind, computeBalance } from "@/lib/domain/balance";
 import { computeRealized } from "@/lib/domain/realized";
+import { computeRefundNet } from "@/lib/domain/refunds";
 
 /**
  * Assistant facts — pure projection over the signed-in user's own rows.
@@ -102,6 +103,14 @@ export interface ClassificationSuggestion {
   categoryName: string;
 }
 
+/** One day of the assistant window (entries/exits already netted by domain). */
+export interface DailyFlowPoint {
+  date: string;
+  entriesCents: number;
+  exitsCents: number;
+  netCents: number;
+}
+
 export interface AssistantFacts {
   asOf: string;
   period: { from: string; to: string };
@@ -121,6 +130,8 @@ export interface AssistantFacts {
     netCents: number;
     consideredCount: number;
   };
+  /** Every day of the window (from..to, inclusive), zero-filled. */
+  daily: DailyFlowPoint[];
   categories: CategorySpend[];
   topCategory: CategorySpend | null;
   spendingSpike: {
@@ -282,6 +293,80 @@ export function buildAssistantFacts(input: AssistantFactsInput): AssistantFacts 
 
   // Which out rows actually counted (annulled purchases and refunds removed).
   const consideredIds = new Set(realized.consideredIds);
+
+  // Partial refunds net the exit of the purchase they point at (same rule the
+  // dashboard uses): the domain decides the netted amount, this only groups.
+  const inPeriod = input.transactions.filter(
+    (row) => row.occurred_on >= from && row.occurred_on <= to,
+  );
+  const ledger = inPeriod.filter((row) => row.transfer_id === null && !row.is_refund);
+  const ledgerIds = new Set(ledger.map((row) => row.id));
+  const refundsInScope = inPeriod.filter(
+    (row) =>
+      row.transfer_id === null &&
+      row.is_refund &&
+      row.refund_of_id != null &&
+      ledgerIds.has(row.refund_of_id),
+  );
+  const refundNet = computeRefundNet(
+    [...ledger, ...refundsInScope].map((row) => ({
+      id: row.id,
+      occurredOn: row.occurred_on,
+      direction: row.direction,
+      amountCents: row.amount_cents,
+      isRefund: row.is_refund,
+      refundOfId: row.refund_of_id,
+      transferId: row.transfer_id,
+    })),
+    { autoPair: false },
+  );
+  const netExitByPurchase = new Map(
+    refundNet.purchases.map((purchase) => [purchase.purchaseId, purchase.netExitCents]),
+  );
+  const exitAmount = (row: { id: string; amount_cents: number }): number =>
+    netExitByPurchase.get(row.id) ?? row.amount_cents;
+
+  // Daily series for the sparkline: every day of the window, zero-filled;
+  // sums equal the realized totals (asserted below).
+  const dailyByDate = new Map<string, DailyFlowPoint>();
+  for (let cursor = from; cursor <= to; cursor = shiftIsoDate(cursor, 1)) {
+    dailyByDate.set(cursor, {
+      date: cursor,
+      entriesCents: 0,
+      exitsCents: 0,
+      netCents: 0,
+    });
+  }
+  let groupedDailyEntries = 0;
+  let groupedDailyExits = 0;
+  for (const row of ledger) {
+    if (!consideredIds.has(row.id)) continue;
+    const point = dailyByDate.get(row.occurred_on);
+    if (!point) continue;
+    if (row.direction === "in") {
+      point.entriesCents += row.amount_cents;
+      groupedDailyEntries += row.amount_cents;
+    } else {
+      const amount = exitAmount(row);
+      point.exitsCents += amount;
+      groupedDailyExits += amount;
+    }
+  }
+  if (
+    groupedDailyEntries !== realized.entriesCents ||
+    groupedDailyExits !== realized.exitsCents
+  ) {
+    throw new Error(
+      `assistant daily grouping diverged from realized domain: ` +
+        `entries ${groupedDailyEntries} vs ${realized.entriesCents}, ` +
+        `exits ${groupedDailyExits} vs ${realized.exitsCents}`,
+    );
+  }
+  const daily: DailyFlowPoint[] = [...dailyByDate.values()].map((point) => ({
+    ...point,
+    netCents: point.entriesCents - point.exitsCents,
+  }));
+
   const outCounted = input.transactions.filter(
     (row) =>
       consideredIds.has(row.id) &&
@@ -303,7 +388,7 @@ export function buildAssistantFacts(input: AssistantFactsInput): AssistantFacts 
       cents: 0,
       share: 0,
     };
-    existing.cents += row.amount_cents;
+    existing.cents += exitAmount(row);
     byCategory.set(key, existing);
   }
   const categorySpends = [...byCategory.values()]
@@ -323,7 +408,7 @@ export function buildAssistantFacts(input: AssistantFactsInput): AssistantFacts 
     let total = 0;
     for (const row of outCounted) {
       if (row.occurred_on >= cursor && row.occurred_on <= bucketEnd) {
-        total += row.amount_cents;
+        total += exitAmount(row);
       }
     }
     weeklyBuckets.push(total);
@@ -332,7 +417,7 @@ export function buildAssistantFacts(input: AssistantFactsInput): AssistantFacts 
   let latestWeekCents = 0;
   for (const row of outCounted) {
     if (row.occurred_on >= lastWeekStart && row.occurred_on <= input.today) {
-      latestWeekCents += row.amount_cents;
+      latestWeekCents += exitAmount(row);
     }
   }
   const priorWeeks = weeklyBuckets.filter(
@@ -428,6 +513,7 @@ export function buildAssistantFacts(input: AssistantFactsInput): AssistantFacts 
       netCents: realized.netCents,
       consideredCount: realized.consideredCount,
     },
+    daily,
     categories: categorySpends,
     topCategory,
     spendingSpike,

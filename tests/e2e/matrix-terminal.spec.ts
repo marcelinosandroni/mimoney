@@ -40,6 +40,13 @@ test("the terminal answers in Portuguese", async ({ page }) => {
   await expect(page.getByTestId("matrix-terminal")).toContainText("Não existe colher.");
 });
 
+test("the notice leaves on its own so it stops covering the page", async ({ page }) => {
+  // It is fixed in the bottom-right corner: while it stayed up, the assistant's
+  // "Perguntar" button on a phone could not be clicked at all.
+  await expect(page.getByTestId("matrix-notice")).toBeHidden({ timeout: 20_000 });
+  await expect(page.getByTestId("matrix-launcher")).toBeVisible();
+});
+
 test("no English leaks into the Portuguese surface", async ({ page }) => {
   await page.getByTestId("matrix-notice").getByRole("button").first().click();
   await page.getByLabel("neo@matrix:~$").fill("olá");

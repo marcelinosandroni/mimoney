@@ -30,3 +30,4 @@ Thumbs.db
 next-env.d.ts
 
 SDD/node_modules/
+.worktrees/

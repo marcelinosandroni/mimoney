@@ -11,6 +11,7 @@ import {
   normalizeAiProvider,
   resolveAiConfig,
 } from "@/lib/ai/provider";
+import { listRecentAudit, type McpAuditRow } from "@/lib/mcp/audit-read";
 import {
   createSupabaseTokenStore,
   listTokens,
@@ -58,6 +59,8 @@ export interface ConfigData {
   categoriesError: boolean;
   tokens: McpTokenRow[];
   tokensError: boolean;
+  audit: McpAuditRow[];
+  auditError: boolean;
   ai: ConfigAiStatus;
   aiError: boolean;
 }
@@ -127,6 +130,7 @@ export async function loadConfigData(ownerId: string): Promise<ConfigData> {
     categoriesResult,
     tokensResult,
     aiSettingsResult,
+    auditResult,
   ] = await Promise.all([
     supabase
       .from("user_profiles")
@@ -148,6 +152,8 @@ export async function loadConfigData(ownerId: string): Promise<ConfigData> {
       .select("provider, model, base_url")
       .eq("user_id", ownerId)
       .maybeSingle<RawUserAiSettingsRow>(),
+    // Owner-scoped audit trail (RLS audit_log_owner_select), metadata only.
+    listRecentAudit(supabase, ownerId),
   ]);
 
   const envConfig = resolveAiConfig(env);
@@ -193,6 +199,8 @@ export async function loadConfigData(ownerId: string): Promise<ConfigData> {
     categoriesError: Boolean(categoriesResult.error),
     tokens: tokensResult.ok ? tokensResult.rows : [],
     tokensError: !tokensResult.ok,
+    audit: auditResult.ok ? auditResult.rows : [],
+    auditError: !auditResult.ok,
     ai,
     aiError: Boolean(aiSettingsResult.error),
   };

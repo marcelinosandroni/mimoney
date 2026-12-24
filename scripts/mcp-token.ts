@@ -8,6 +8,11 @@
  *   - `list` prints metadata only — never `token_hash`.
  *   - `revoke <id|prefix>` sets `revoked_at` (idempotent); matches an id, an
  *     id prefix or an exact active token name, and refuses ambiguous matches.
+ *   - `audit [--limit N]` prints the latest MCP tool calls (`audit_log`
+ *     metadata: ts, tool, token, scope, ok/error, duration) — parity with the
+ *     "últimos usos" panel in `/config`.
+ *   - Every command is owner-scoped (`--owner` / `MCP_TOKEN_OWNER_ID` /
+ *     `mcp_owner_id()`); list/revoke/audit never cross owners.
  *   - All DB access goes through `@supabase/supabase-js` with the
  *     service_role key (loaded from the environment or `.env.local`).
  *
@@ -144,12 +149,14 @@ async function cmdCreate(flags: Record<string, string>): Promise<void> {
   console.log("Only the sha256 hash was stored in the database.");
 }
 
-async function cmdList(): Promise<void> {
+async function cmdList(flags: Record<string, string>): Promise<void> {
+  const ownerId = await resolveOwnerId(flags.owner);
   const supabase = getClient();
   // Explicit column list: token_hash is NEVER selected or printed.
   const { data, error } = await supabase
     .from("mcp_tokens")
     .select("id, name, scope, created_at, last_used_at, revoked_at")
+    .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
 
   if (error) fail(`list failed: ${error.message}`);
@@ -173,14 +180,19 @@ async function cmdList(): Promise<void> {
   }
 }
 
-async function cmdRevoke(positional: string[]): Promise<void> {
+async function cmdRevoke(
+  positional: string[],
+  flags: Record<string, string>,
+): Promise<void> {
   const needle = (positional[0] || "").trim();
   if (!needle) fail("revoke requires <id|prefix|name>");
 
+  const ownerId = await resolveOwnerId(flags.owner);
   const supabase = getClient();
   const { data, error } = await supabase
     .from("mcp_tokens")
     .select("id, name, revoked_at")
+    .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
   if (error) fail(`lookup failed: ${error.message}`);
   const rows = data ?? [];
@@ -221,6 +233,7 @@ async function cmdRevoke(positional: string[]): Promise<void> {
     .from("mcp_tokens")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", target.id)
+    .eq("owner_id", ownerId)
     .is("revoked_at", null)
     .select("id, name, scope, revoked_at")
     .single();
@@ -230,16 +243,76 @@ async function cmdRevoke(positional: string[]): Promise<void> {
   console.log(`Revoked token ${updated.id} (${updated.name}) at ${updated.revoked_at}.`);
 }
 
+function fmtDuration(ms: number): string {
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+async function cmdAudit(flags: Record<string, string>): Promise<void> {
+  const rawLimit = Number(flags.limit ?? "20");
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(50, Math.max(1, Math.trunc(rawLimit)))
+    : 20;
+  const ownerId = await resolveOwnerId(flags.owner);
+  const supabase = getClient();
+  // Metadata only: never params/result_summary (summarized payloads).
+  const { data, error } = await supabase
+    .from("audit_log")
+    .select("id, ts, token_name, scope, tool, ok, error, duration_ms")
+    .eq("owner_id", ownerId)
+    .order("ts", { ascending: false })
+    .limit(limit);
+
+  if (error) fail(`audit failed: ${error.message}`);
+  const rows = data ?? [];
+  if (rows.length === 0) {
+    console.log("No MCP calls recorded yet.");
+    return;
+  }
+
+  console.log(
+    "WHEN (UTC)            TOOL                          TOKEN             SCOPE  RESULT  DURATION",
+  );
+  for (const row of rows) {
+    const when = fmtDate(row.ts).padEnd(21);
+    const tool = String(row.tool).slice(0, 29).padEnd(29);
+    const token = String(row.token_name ?? "-")
+      .slice(0, 17)
+      .padEnd(17);
+    const scope = String(row.scope ?? "-").padEnd(6);
+    const result = row.ok
+      ? "ok".padEnd(7)
+      : `erro: ${String(row.error ?? "").slice(0, 40)}`;
+    const duration = fmtDuration(Number(row.duration_ms) || 0);
+    console.log(`${when} ${tool} ${token} ${scope} ${result} ${duration}`);
+  }
+}
+
 function usage(): void {
   console.log(`Usage:
   pnpm mcp:token create --name <name> --scope <read|write|admin> [--owner <uuid>]
-  pnpm mcp:token list
-  pnpm mcp:token revoke <id|prefix|name>`);
+  pnpm mcp:token list [--owner <uuid>]
+  pnpm mcp:token revoke <id|prefix|name> [--owner <uuid>]
+  pnpm mcp:token audit [--limit 1..50] [--owner <uuid>]
+
+Commands:
+  create   Mint a token (printed once; only the sha256 hash is stored).
+  list     List token metadata (name, scope, created, last used, status).
+  revoke   Revoke by id, id prefix or exact name (sets revoked_at; keeps the row).
+  audit    Latest MCP tool calls (audit_log metadata) for the owner.
+
+Env: SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) + SUPABASE_SERVICE_ROLE_KEY,
+     optional MCP_TOKEN_OWNER_ID (or --owner <uuid>).`);
 }
 
 async function main(): Promise<void> {
   loadDotEnv(resolve(process.cwd(), ".env.local"));
   const [command, ...rest] = process.argv.slice(2);
+  // `--help` anywhere (e.g. `audit --help`) prints usage instead of demanding a value.
+  if (rest.includes("--help") || rest.includes("-h")) {
+    usage();
+    return;
+  }
   const { flags, positional } = parseFlags(rest);
 
   switch (command) {
@@ -247,11 +320,16 @@ async function main(): Promise<void> {
       await cmdCreate(flags);
       break;
     case "list":
-      await cmdList();
+      await cmdList(flags);
       break;
     case "revoke":
     case "remove":
-      await cmdRevoke(positional);
+      await cmdRevoke(positional, flags);
+      break;
+    case "audit":
+    case "last-uses":
+    case "recent":
+      await cmdAudit(flags);
       break;
     case undefined:
     case "-h":

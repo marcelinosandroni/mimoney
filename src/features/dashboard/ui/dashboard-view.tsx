@@ -1,10 +1,13 @@
 import type { AssistantInsight } from "@/features/assistant/domain/facts";
+import { FocusPanel } from "@/features/focus/ui/focus-panel";
 import {
   formatCents,
   formatIsoDateShort,
   formatPeriodLabel,
 } from "@/lib/format/currency";
-import { KpiCard } from "@/shared/ui";
+import { cumulativeSeries } from "@/shared/lib/chart-geometry";
+import { cn, KpiCard, Sparkline } from "@/shared/ui";
+import { buildDashboardFocusPlan, type DashboardAssistantFocus } from "../focus";
 import type { DashboardSnapshot } from "../snapshot";
 import { BillsList } from "./bills-list";
 import { CategoryBars } from "./category-bars";
@@ -13,12 +16,65 @@ import { DailyChart } from "./daily-chart";
 /**
  * The dashboard view — 100% server-rendered. Every number arrives from
  * `buildDashboardSnapshot`, which delegates to `lib/domain/*`; this component
- * only formats and lays out.
+ * only formats and lays out. Hierarchy is ADHD-first: one focus band (progress
+ * + single 2-minute step + micro-wins), then the assistant teaser, KPIs with
+ * sparklines, then the detailed charts.
  */
 export interface DashboardAssistant {
   displayName: string | null;
   insights: AssistantInsight[];
   availableCents: number;
+  focus?: DashboardAssistantFocus;
+}
+
+const MIX_COLORS = ["bg-primary", "bg-secondary", "bg-tertiary"] as const;
+
+/** Stacked bar of the accounts that sum to `disponível` (token colours only). */
+function BalanceMix({
+  components,
+}: {
+  components: DashboardSnapshot["kpis"]["balanceComponents"];
+}) {
+  const positive = components.filter((component) => component.balanceCents > 0);
+  const total = positive.reduce((sum, component) => sum + component.balanceCents, 0);
+  if (total <= 0) return null;
+
+  return (
+    <div>
+      <div
+        className="flex h-2 w-full overflow-hidden rounded bg-surface-container-high"
+        role="img"
+        aria-label={`Composição do disponível: ${positive
+          .map((component) => `${component.name} ${formatCents(component.balanceCents)}`)
+          .join(", ")}`}
+      >
+        {positive.map((component, index) => (
+          <span
+            key={component.accountId}
+            className={MIX_COLORS[index % MIX_COLORS.length]}
+            style={{ width: `${(component.balanceCents / total) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {positive.map((component, index) => (
+          <span
+            key={component.accountId}
+            className="flex items-center gap-1.5 text-body-sm text-text-secondary"
+          >
+            <span
+              className={cn(
+                "inline-block h-2 w-2 rounded-sm",
+                MIX_COLORS[index % MIX_COLORS.length],
+              )}
+              aria-hidden="true"
+            />
+            {component.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function DashboardView({
@@ -30,6 +86,7 @@ export function DashboardView({
 }) {
   const { kpis, period, daily, categories, bills } = snapshot;
   const periodLabel = formatPeriodLabel(period.from, period.to);
+  const focusPlan = buildDashboardFocusPlan(snapshot, assistant?.focus ?? null);
 
   const components = [...kpis.balanceComponents].sort(
     (a, b) => b.balanceCents - a.balanceCents,
@@ -38,6 +95,12 @@ export function DashboardView({
     components.length > 0
       ? `${components.map((component) => `${component.name} ${formatCents(component.balanceCents)}`).join(" + ")} em ${formatIsoDateShort(kpis.asOf)}`
       : `Nenhuma conta disponível com saldo em ${formatIsoDateShort(kpis.asOf)}`;
+
+  const entriesSeries = daily.map((point) => point.entriesCents);
+  const exitsSeries = daily.map((point) => point.exitsCents);
+  const cumulativeNetSeries = cumulativeSeries(
+    daily.map((point) => point.entriesCents - point.exitsCents),
+  );
 
   return (
     <main className="container-grid py-12 lg:py-20">
@@ -49,9 +112,11 @@ export function DashboardView({
         Seu realizado em números
       </h1>
       <p className="mt-4 max-w-2xl text-body-lg text-text-secondary">
-        KPIs, série diária e categorias calculados pela mesma camada de domínio que o app
-        e o MCP usam. Estornos entram líquidos; transferências internas ficam fora.
+        Progresso, próximo passo e gráficos calculados pela mesma camada de domínio que o
+        app e o MCP usam.
       </p>
+
+      <FocusPanel plan={focusPlan} periodLabel={`período ${periodLabel}`} />
 
       {assistant ? (
         <section
@@ -91,21 +156,46 @@ export function DashboardView({
           label="disponível"
           value={formatCents(kpis.availableCents)}
           sub={availableSub}
+          visual={<BalanceMix components={components} />}
         />
         <KpiCard
           label="entrou"
           value={formatCents(kpis.entriesCents)}
           sub={`Entradas entre ${formatPeriodLabel(period.from, period.to)}`}
+          visual={
+            <Sparkline
+              values={entriesSeries}
+              label={`Entradas por dia no período: somam ${formatCents(kpis.entriesCents)}`}
+              tone="primary"
+              height={36}
+            />
+          }
         />
         <KpiCard
           label="saiu"
           value={formatCents(kpis.exitsCents)}
           sub="Saídas líquidas de estornos, sem transferências"
+          visual={
+            <Sparkline
+              values={exitsSeries}
+              label={`Saídas por dia no período: somam ${formatCents(kpis.exitsCents)}`}
+              tone="error"
+              height={36}
+            />
+          }
         />
         <KpiCard
           label="sobrou"
           value={formatCents(kpis.netCents)}
           sub={`${kpis.consideredCount} lançamentos considerados de ${kpis.grossCount} linhas no período`}
+          visual={
+            <Sparkline
+              values={cumulativeNetSeries}
+              label={`Sobra acumulada no período: termina em ${formatCents(kpis.netCents)}`}
+              tone="secondary"
+              height={36}
+            />
+          }
         />
       </div>
 

@@ -238,6 +238,8 @@ export const FLASH_ERROR: Record<string, string> = {
   "categoria-nao-encontrada": "Categoria não encontrada.",
   "categoria-erro": "Não foi possível atualizar a categoria. Tente novamente.",
   "token-invalido": "Identificador de token inválido.",
+  "token-limite":
+    "Muitas tentativas de gerenciar tokens. Aguarde alguns minutos e tente de novo.",
   "token-nao-encontrado": "Token não encontrado.",
   "token-erro": "Não foi possível revogar o token. Tente novamente.",
   "ai-invalida": "Revise os campos de IA (provedor, modelo, URL e API key).",
