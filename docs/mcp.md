@@ -25,8 +25,8 @@ at 4 MB.
 
 | Scope | Allowed tools |
 | --- | --- |
-| `read` | the 7 read tools |
-| `write` | the 7 read tools + the 11 write tools |
+| `read` | the 11 read tools |
+| `write` | the 11 read tools + the 14 write tools |
 | `admin` | same tool access as `write` (reserved for CLI/UI token routing + audit) |
 
 `tools/list` only advertises tools the token's scope allows. Calling a write
@@ -62,7 +62,7 @@ is per instance best-effort (same store used for token mutations in
 `src/lib/server/rate-limit.ts`), which is enough to stop runaway scripts and
 accidental retry loops.
 
-## Tools (18 = 7 read + 11 write)
+## Tools (25 = 11 read + 14 write)
 
 ### Read — scope `read`
 
@@ -75,6 +75,10 @@ accidental retry loops.
 | `get_realized` | `from`, `to` (required, inclusive) | Period totals `entriesCents`, `exitsCents`, `netCents`, `consideredCount`, `grossCount`, `excluded`, `refunds`, `byCategory`, `byDay`. Excludes refunds, paired/voided purchases and transfers. |
 | `get_forecast` | `as_of?` (default today), `to?` (default 31/12 of `as_of`) | Day-by-day projected balance (`disponivelHojeCents`, `dinheiroFinalCents`, `cartoes`, `totalCents`), open bills in the window, salary estimate and scenarios. |
 | `list_bills` | `status?` (`aberto`\|`pago`\|`recebido`\|`condicional`\|`retido`\|`zerado`\|`a_renegociar`), `due_before?` (ISO date, inclusive; bills without a due date excluded) | Bills ordered by due date, priority, id; amounts in cents (`amountMinCents`/`amountMaxCents`). |
+| `get_budget` | `id?` **or** `month` (`YYYY-MM`) + `category_id?` (id; null/omitted = general budget) | One row from `budgets` (`id`, `categoryId`, `categoryName`, `month`, `amountCents`/`amountBrl`, `note`), always scoped to the token owner. |
+| `list_budgets` | `month?` (`YYYY-MM`), `category_id?` (id; `null` = general only; omitted = all) | Owner's budgets newest month first (`count`, `budgets[]`), each with category name and amounts in cents. |
+| `list_transfers` | `from`, `to` (required, inclusive), `account?` (id or name — origem ou destino), `limit?` (1..500, default 100) | Owner's transfers in the period, newest first (`count`, `totalCount`, `hasMore`), each with `fromAccount`/`toAccount` names, `amountCents`/`amountBrl`, `kind` (`cdb_apply`\|`cdb_redeem`\|`internal`), `note` and **both legs** (`legs[]` with `id`, `direction` `out`/`in`, `accountId`, `account`, `amountCents`, `occurredOn`, `description`). |
+| `list_import_batches` | `kind?` (`caixa`\|`alelo`), `limit?` (1..200, default 50) | Owner's `import_batches` newest first (`count`, `totalCount`, `hasMore`), each with `filename`, `fileSha256`, `lines`, `imported`, `duplicates`, `errors[]`, `errorsCount` and reconciliation status: `reconciliationStatus` (`ok`\|`error`), `reconciliationErrors[]` (errors prefixed `conciliação`), `importErrors[]`, `createdAt`. |
 
 ### Write — scope `write`
 
@@ -89,15 +93,18 @@ and accepts `dry_run` (boolean). Unknown keys are rejected (strict schemas).
 | `upsert_bill` | `id?` (omit to create), `kind` (`pagar`\|`receber`), `description`, `amount_min_cents`, `amount_max_cents`, `precision` (`exact`\|`estimate`\|`range`), `due_on?`, `status`, `recurrence` (`monthly`\|`none`), `source?`, `note?`, `priority` (1..3) | Creates or updates a bill; `exact` requires min == max; preserves `paid_transaction_id` on update. |
 | `mark_bill_paid` | `bill_id`, `paid_on`, `account_id?` (default: single active cash account), `amount_cents?` (required for estimate/range), `category_id?` | Creates ONE transaction with deterministic `external_hash = bill:<id>:<YYYY-MM>`, links `paid_transaction_id`, refuses an already-paid bill; monthly recurrence spawns the next occurrence. |
 | `link_refund` | `refund_id` (`is_refund=true`, `in`), `purchase_id` (`out`, not a refund/transfer) | Pairs refund ↔ purchase (refund ≤ purchase, no cycles); `get_realized` starts netting the pair. |
+| `delete_bill` | `bill_id` | Deletes an unpaid bill (owner-scoped); it disappears from `list_bills`. **Refuses a paid bill** with a clear error when `paid_transaction_id` is set or a ledger row carries `external_hash = bill:<id>:<YYYY-MM>` — undo the payment first. `dry_run` previews `{ dryRun: true, action: "delete", bill }`; returns `{ deleted: true, id, bill }`. |
 | `create_transfer` | `from_account_id`, `to_account_id` (distinct, active), `amount_cents` (>0 int), `occurred_on`, `description?`, `kind?` (`cdb_apply`\|`cdb_redeem`\|`internal`) | Atomic two-leg pair (`out` + `in`, same amount/date/`transfer_id`) via the `create_transfer` RPC — never a single leg. Returns `{ transfer, legs }`. |
+| `delete_transfer` | `transfer_id` | Removes the transfer header **and both legs atomically** via the `delete_transfer` RPC (owner checked before the RPC); the accounts' balance returns to the previous state. Never leaves a single leg. `dry_run` previews `{ dryRun: true, action: "delete", transfer, legsRemoved }`; returns `{ deleted: true, id, legsRemoved, transfer }`. |
 | `import_extrato` | `kind` (`caixa`\|`alelo`), `csv_base64` **or** `csv` (plain text), `filename?` | Parses, dedupes by `external_hash` against the ledger, inserts only new rows, records an `import_batches` entry and reconciles. Returns a compact report (`lines`, `imported`, `duplicates`, `errors`, `reconciled`) — never the CSV. |
 | `compute_payroll` | `gross_cents`, `vale_cents?`, `dependents?` (0..20), `health_cents?`, `dental_cents?`, `other_deductions_cents?`, `irrf_mode?` (`dependent` default \| `simplified` \| `auto`) | Pure INSS/IRRF 2026 calculation; persists nothing (`dry_run` irrelevant). |
+| `upsert_budget` | `id?`, `category_id?` (null/omitted = general), `month` (`YYYY-MM`), `amount_cents` (>0 int), `note?` | Creates or updates the single row for `(owner, category, month)` respecting the unique index (null category is its own key); without `id` updates in place, with `id` updates that row and refuses moving onto another occupied `(category, month)`. Category must belong to the owner. `dry_run` returns `{ dryRun: true, action, budget }` and writes nothing. |
 | `upsert_account` | `id?` (omit to create), `name` (unique per owner, ≤60 chars), `kind` (`cash`\|`bank`\|`liquidity`), `usable?` (default true), `outside_balance?` (default false), `opening_cents?` (int ≥ 0, default 0) | Creates or updates an account; only the MCP-managed columns are written (`institution`/`card_mask`/`note` untouched on update). Duplicate name of the same owner is refused; an `id` of another owner is "not found". Cards are UI-only (not creatable here). Returns `{ created, updated, account }`. |
 | `delete_account` | `account_id` | Hard-deletes an account with **nothing linked**. Refuses with a domain error (nothing deleted, counts in the message) when the account still has ledger rows or transfer legs; `dry_run: true` still runs the link check. Returns `{ deleted: true, accountId, name }`. |
 
 ## Write envelope (idempotency, dry_run, 409)
 
-All 11 write tools wrap their domain args with:
+All 14 write tools wrap their domain args with:
 
 ```json
 {
@@ -145,11 +152,14 @@ enforced in code, not by the database:
 - Automated proof: `tests/unit/mcp-isolation.test.ts` drives the real
   `handleMcpRequest` + real sources against an in-memory fake `supabaseAdmin`
   with **no implicit owner filtering**, with two owners A/B: token B reads only
-  B's data on all 7 read tools (including `export_transactions` CSV), cannot
-  update/delete/mark-paid/transfer/refund
-  A's rows, cannot create/edit/delete A's accounts (cross-owner account id is
-  "not found"), idempotency keys are per owner, B never sees A's audit rows. The
-  live-service variant is `pnpm check:isolation` (`scripts/check-isolation.mjs`,
+  B's data on every read tool (including `list_transfers`,
+  `list_import_batches` and `export_transactions` CSV), cannot update/delete/mark-paid/transfer/refund/
+  delete_bill/delete_transfer A's rows, cannot create/edit/delete A's accounts
+  (cross-owner account id is "not found"), idempotency keys are per owner, B
+  never sees A's audit rows. The
+  MIMONEY-MCP-04 adds `tests/unit/mcp-crud-finance.test.ts` (same harness) for
+  `delete_bill`, `list_transfers`, `delete_transfer` and `list_import_batches`.
+  The live-service variant is `pnpm check:isolation` (`scripts/check-isolation.mjs`,
   creates and deletes a throwaway second user).
 
 ## curl examples

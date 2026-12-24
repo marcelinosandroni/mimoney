@@ -379,7 +379,7 @@ async function callTool(
 // ------------------------------------------------------------------ registry
 
 describe("MCP registry — TASK-3.3 read tools", () => {
-  it("exposes the 5 read plan tools (scope read) and registers phase-4 write tools", () => {
+  it("exposes the read tools (scope read) and registers write tools", () => {
     const READ_TOOLS = [
       "get_balance",
       "list_accounts",
@@ -388,10 +388,14 @@ describe("MCP registry — TASK-3.3 read tools", () => {
       "get_realized",
       "get_forecast",
       "list_bills",
+      "get_budget",
+      "list_budgets",
+      "list_transfers",
+      "list_import_batches",
     ];
     const names = registeredToolNames();
     for (const name of READ_TOOLS) expect(names).toContain(name);
-    // Scope `read` only sees the 5 read tools; write tools never leak into it.
+    // Scope `read` only sees the read tools; write tools never leak into it.
     expect(listToolsForScope("read").map((tool) => tool.name)).toEqual(READ_TOOLS);
     for (const tool of listToolsForScope("read")) {
       expect(tool.scope).toBe("read");
