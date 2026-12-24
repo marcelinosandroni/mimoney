@@ -382,6 +382,7 @@ describe("MCP registry — TASK-3.3 read tools", () => {
   it("exposes the 5 read plan tools (scope read) and registers phase-4 write tools", () => {
     const READ_TOOLS = [
       "get_balance",
+      "list_accounts",
       "list_transactions",
       "get_realized",
       "get_forecast",
