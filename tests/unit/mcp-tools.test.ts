@@ -382,6 +382,7 @@ describe("MCP registry — TASK-3.3 read tools", () => {
   it("exposes the read tools (scope read) and registers write tools", () => {
     const READ_TOOLS = [
       "get_balance",
+      "list_accounts",
       "list_transactions",
       "get_realized",
       "get_forecast",

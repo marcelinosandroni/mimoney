@@ -1,10 +1,9 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 17 tools below mirror docs/mcp.md (7 read + 10 write). The list is
- * static on purpose: the docs page documents the full contract even on a build
- * where a subset of handlers is registered, and unit tests pin the tool names
- * and the production URL.
+ * The 20 tools below mirror docs/mcp.md (8 read + 12 write): read tools,
+ * account CRUD (MIMONEY-MCP-02) and budgets (MIMONEY-MCP-03). The list is
+ * static on purpose: unit tests pin the tool names and the production URL.
  */
 
 export const MCP_ENDPOINT_URL = "https://mimoney.marcelinosandroni.com/api/mcp";
@@ -30,6 +29,13 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     scope: "read",
     description:
       "Saldo disponível (caixa + C6 + liquidez diária), cartões separados e itens fora do caixa.",
+    exampleArgs: { date: "2026-12-18" },
+  },
+  {
+    name: "list_accounts",
+    scope: "read",
+    description:
+      "Lista as contas com saldo atual em uma data (padrão hoje) pela regra do get_balance: bucket, kind, usable, abertura e movimentação.",
     exampleArgs: { date: "2026-12-18" },
   },
   {
@@ -194,12 +200,38 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     },
   },
   {
+    name: "upsert_account",
+    scope: "write",
+    description:
+      "Cria (sem id) ou edita (com id) uma conta: name único, kind cash|bank|liquidity, usable, outside_balance e opening_cents.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      name: "Caixa principal",
+      kind: "cash",
+      usable: true,
+      outside_balance: false,
+      opening_cents: 50000,
+      dry_run: false,
+    },
+  },
+  {
+    name: "delete_account",
+    scope: "write",
+    description:
+      "Exclui uma conta vazia; recusa com erro de domínio se houver lançamentos ou transferências vinculadas.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      account_id: ACCOUNT_ID_EXAMPLE,
+      dry_run: true,
+    },
+  },
+  {
     name: "upsert_budget",
     scope: "write",
     description:
       "Cria ou atualiza o orçamento único de (owner, category_id, month); aceita dry_run e exige idempotency_key.",
     exampleArgs: {
-      idempotency_key: "exemplo-0010",
+      idempotency_key: "exemplo-0012",
       category_id: null,
       month: "2026-12",
       amount_cents: 150000,

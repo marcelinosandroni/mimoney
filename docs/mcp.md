@@ -25,8 +25,8 @@ at 4 MB.
 
 | Scope | Allowed tools |
 | --- | --- |
-| `read` | the 7 read tools |
-| `write` | the 7 read tools + the 10 write tools |
+| `read` | the 8 read tools |
+| `write` | the 8 read tools + the 12 write tools |
 | `admin` | same tool access as `write` (reserved for CLI/UI token routing + audit) |
 
 `tools/list` only advertises tools the token's scope allows. Calling a write
@@ -62,13 +62,14 @@ is per instance best-effort (same store used for token mutations in
 `src/lib/server/rate-limit.ts`), which is enough to stop runaway scripts and
 accidental retry loops.
 
-## Tools (17 = 7 read + 10 write)
+## Tools (20 = 8 read + 12 write)
 
 ### Read — scope `read`
 
 | Tool | Parameters | Returns |
 | --- | --- | --- |
 | `get_balance` | `date?` (ISO `YYYY-MM-DD`, default today `America/Sao_Paulo`) | `availableCents`/`availableBrl` (cash + banks + daily liquidity), `cards[]` (never in available), `outside[]`, per-account breakdown. |
+| `list_accounts` | `date?` (ISO `YYYY-MM-DD`, default today `America/Sao_Paulo`) | Active accounts with the balance as of `date`, computed by the same `balance.ts` rule as `get_balance`: `id`, `name`, `kind`, `usable`, `outsideBalance`, `cardMask`, `openingCents`, `transactionsCents`, `balanceCents`, `balanceBrl` and `bucket` (`available`\|`cards`\|`outside`); plus `availableCents`/`availableBrl` and `count`. |
 | `list_transactions` | `from`, `to` (required, inclusive), `account?` (id or name), `category?` (id or name), `direction?` (`in`\|`out`), `q?` (text search), `limit?` (1..500, default 100) | Ledger rows newest first (`count`, `totalCount`, `hasMore`), with `isRefund`, `refundOfId`, `transferId`. |
 | `get_realized` | `from`, `to` (required, inclusive) | Period totals `entriesCents`, `exitsCents`, `netCents`, `consideredCount`, `grossCount`, `excluded`, `refunds`, `byCategory`, `byDay`. Excludes refunds, paired/voided purchases and transfers. |
 | `get_forecast` | `as_of?` (default today), `to?` (default 31/12 of `as_of`) | Day-by-day projected balance (`disponivelHojeCents`, `dinheiroFinalCents`, `cartoes`, `totalCents`), open bills in the window, salary estimate and scenarios. |
@@ -92,11 +93,13 @@ and accepts `dry_run` (boolean). Unknown keys are rejected (strict schemas).
 | `create_transfer` | `from_account_id`, `to_account_id` (distinct, active), `amount_cents` (>0 int), `occurred_on`, `description?`, `kind?` (`cdb_apply`\|`cdb_redeem`\|`internal`) | Atomic two-leg pair (`out` + `in`, same amount/date/`transfer_id`) via the `create_transfer` RPC — never a single leg. Returns `{ transfer, legs }`. |
 | `import_extrato` | `kind` (`caixa`\|`alelo`), `csv_base64` **or** `csv` (plain text), `filename?` | Parses, dedupes by `external_hash` against the ledger, inserts only new rows, records an `import_batches` entry and reconciles. Returns a compact report (`lines`, `imported`, `duplicates`, `errors`, `reconciled`) — never the CSV. |
 | `compute_payroll` | `gross_cents`, `vale_cents?`, `dependents?` (0..20), `health_cents?`, `dental_cents?`, `other_deductions_cents?`, `irrf_mode?` (`dependent` default \| `simplified` \| `auto`) | Pure INSS/IRRF 2026 calculation; persists nothing (`dry_run` irrelevant). |
+| `upsert_account` | `id?` (omit to create), `name` (unique per owner, ≤60 chars), `kind` (`cash`\|`bank`\|`liquidity`), `usable?` (default true), `outside_balance?` (default false), `opening_cents?` (int ≥ 0, default 0) | Creates or updates an account; only the MCP-managed columns are written (`institution`/`card_mask`/`note` untouched on update). Duplicate name of the same owner is refused; an `id` of another owner is "not found". Cards are UI-only (not creatable here). Returns `{ created, updated, account }`. |
+| `delete_account` | `account_id` | Hard-deletes an account with **nothing linked**. Refuses with a domain error (nothing deleted, counts in the message) when the account still has ledger rows or transfer legs; `dry_run: true` still runs the link check. Returns `{ deleted: true, accountId, name }`. |
 | `upsert_budget` | `id?`, `category_id?` (null/omitted = general), `month` (`YYYY-MM`), `amount_cents` (>0 int), `note?` | Creates or updates the single row for `(owner, category, month)` respecting the unique index (null category is its own key); without `id` updates in place, with `id` updates that row and refuses moving onto another occupied `(category, month)`. Category must belong to the owner. `dry_run` returns `{ dryRun: true, action, budget }` and writes nothing. |
 
 ## Write envelope (idempotency, dry_run, 409)
 
-All 10 write tools wrap their domain args with:
+All 12 write tools wrap their domain args with:
 
 ```json
 {
@@ -144,8 +147,9 @@ enforced in code, not by the database:
 - Automated proof: `tests/unit/mcp-isolation.test.ts` drives the real
   `handleMcpRequest` + real sources against an in-memory fake `supabaseAdmin`
   with **no implicit owner filtering**, with two owners A/B: token B reads only
-  B's data on all 7 read tools, cannot update/delete/mark-paid/transfer/refund
-  A's rows, idempotency keys are per owner, B never sees A's audit rows. The
+  B's data on all 8 read tools, cannot update/delete/mark-paid/transfer/refund
+  A's rows, cannot create/edit/delete A's accounts (cross-owner account id is
+  "not found"), idempotency keys are per owner, B never sees A's audit rows. The
   live-service variant is `pnpm check:isolation` (`scripts/check-isolation.mjs`,
   creates and deletes a throwaway second user).
 
