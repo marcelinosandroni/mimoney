@@ -25,8 +25,8 @@ at 4 MB.
 
 | Scope | Allowed tools |
 | --- | --- |
-| `read` | the 10 read tools |
-| `write` | the 10 read tools + the 14 write tools |
+| `read` | the 11 read tools |
+| `write` | the 11 read tools + the 14 write tools |
 | `admin` | same tool access as `write` (reserved for CLI/UI token routing + audit) |
 
 `tools/list` only advertises tools the token's scope allows. Calling a write
@@ -62,7 +62,7 @@ is per instance best-effort (same store used for token mutations in
 `src/lib/server/rate-limit.ts`), which is enough to stop runaway scripts and
 accidental retry loops.
 
-## Tools (24 = 10 read + 14 write)
+## Tools (25 = 11 read + 14 write)
 
 ### Read — scope `read`
 
@@ -70,7 +70,8 @@ accidental retry loops.
 | --- | --- | --- |
 | `get_balance` | `date?` (ISO `YYYY-MM-DD`, default today `America/Sao_Paulo`) | `availableCents`/`availableBrl` (cash + banks + daily liquidity), `cards[]` (never in available), `outside[]`, per-account breakdown. |
 | `list_accounts` | `date?` (ISO `YYYY-MM-DD`, default today `America/Sao_Paulo`) | Active accounts with the balance as of `date`, computed by the same `balance.ts` rule as `get_balance`: `id`, `name`, `kind`, `usable`, `outsideBalance`, `cardMask`, `openingCents`, `transactionsCents`, `balanceCents`, `balanceBrl` and `bucket` (`available`\|`cards`\|`outside`); plus `availableCents`/`availableBrl` and `count`. |
-| `list_transactions` | `from`, `to` (required, inclusive), `account?` (id or name), `category?` (id or name), `direction?` (`in`\|`out`), `q?` (text search), `limit?` (1..500, default 100) | Ledger rows newest first (`count`, `totalCount`, `hasMore`), with `isRefund`, `refundOfId`, `transferId`. |
+| `list_transactions` | `from`, `to` (required, inclusive), `account?` (id or name), `category?` (id or name), `direction?` (`in`\|`out`), `q?` (text search), `bill_id?` (bill whose `paid_transaction_id` matches), `include_transfers?` (default `true`; `false` drops transfer legs), `order?` (`date_desc` default \| `date_asc`), `limit?` (1..500, default 100) | Ledger rows ordered by date (`order`) then id (`count`, `totalCount`, `hasMore`, `order`), with `isRefund`, `refundOfId`, `transferId`. |
+| `export_transactions` | same filters as `list_transactions` (`from`, `to`, `account?`, `category?`, `direction?`, `q?`, `bill_id?`, `include_transfers?`, `order?`) — **no limit / never truncated** | pt-BR CSV (`;` delimiter, UTF-8, LF): content text is the CSV; `structuredContent` carries `{ from, to, count, order, filename, mimeType, delimiter, columns, csv }`. Columns: `Data; Direção; Conta; Categoria; Descrição; Detalhe; Valor (BRL); Valor (centavos); Estorno; Transferência; Origem; ID`. Signed values: `out` negative, `in` positive (BRL `-120,00` and cents `-12000`); fields with `;`, `"` or newline are RFC-4180 quoted. |
 | `get_realized` | `from`, `to` (required, inclusive) | Period totals `entriesCents`, `exitsCents`, `netCents`, `consideredCount`, `grossCount`, `excluded`, `refunds`, `byCategory`, `byDay`. Excludes refunds, paired/voided purchases and transfers. |
 | `get_forecast` | `as_of?` (default today), `to?` (default 31/12 of `as_of`) | Day-by-day projected balance (`disponivelHojeCents`, `dinheiroFinalCents`, `cartoes`, `totalCents`), open bills in the window, salary estimate and scenarios. |
 | `list_bills` | `status?` (`aberto`\|`pago`\|`recebido`\|`condicional`\|`retido`\|`zerado`\|`a_renegociar`), `due_before?` (ISO date, inclusive; bills without a due date excluded) | Bills ordered by due date, priority, id; amounts in cents (`amountMinCents`/`amountMaxCents`). |
@@ -151,8 +152,8 @@ enforced in code, not by the database:
 - Automated proof: `tests/unit/mcp-isolation.test.ts` drives the real
   `handleMcpRequest` + real sources against an in-memory fake `supabaseAdmin`
   with **no implicit owner filtering**, with two owners A/B: token B reads only
-  B's data on every read tool (including `list_transfers` and
-  `list_import_batches`), cannot update/delete/mark-paid/transfer/refund/
+  B's data on every read tool (including `list_transfers`,
+  `list_import_batches` and `export_transactions` CSV), cannot update/delete/mark-paid/transfer/refund/
   delete_bill/delete_transfer A's rows, cannot create/edit/delete A's accounts
   (cross-owner account id is "not found"), idempotency keys are per owner, B
   never sees A's audit rows. The

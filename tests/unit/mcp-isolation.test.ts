@@ -323,6 +323,41 @@ describe("MCP multi-tenant isolation (2nd user, real handler + service_role sour
     expect(JSON.stringify(txPayloadB)).not.toContain("txn-a1");
     expect(JSON.stringify(txPayloadB)).not.toContain("txn-a2");
 
+    // --- export_transactions (CSV) — B's CSV carries only B's rows
+    const csvB = await callTool(TOKEN_B, "export_transactions", {
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+    expect(csvB.status).toBe(200);
+    expect(csvB.result?.isError).toBeFalsy();
+    const csvTextB =
+      csvB.result?.content?.find((item) => item.type === "text")?.text ?? "";
+    expect(csvTextB).toContain(";txn-b1");
+    expect(csvTextB).not.toContain("txn-a1");
+    expect(csvTextB).not.toContain("txn-a2");
+    expect(csvTextB).not.toContain("Caixa A");
+    expect(csvB.result?.structuredContent?.count).toBe(1);
+
+    // A's CSV still has A's rows (positive control) and no B rows
+    const csvA = await callTool(TOKEN_A, "export_transactions", {
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+    const csvTextA =
+      csvA.result?.content?.find((item) => item.type === "text")?.text ?? "";
+    expect(csvTextA).toContain(";txn-a1");
+    expect(csvTextA).toContain(";txn-a2");
+    expect(csvTextA).not.toContain("txn-b1");
+
+    // B cannot resolve bill_id from A (unknown for B → error, no leaked rows)
+    const billFilterB = await callTool(TOKEN_B, "list_transactions", {
+      from: "2026-12-01",
+      to: "2026-12-31",
+      bill_id: "bill-a1",
+    });
+    expect(billFilterB.result?.isError).toBe(true);
+    expect(JSON.stringify(billFilterB.result)).not.toContain("txn-a1");
+
     // --- list_bills
     const billsB = await callTool(TOKEN_B, "list_bills", {});
     const billsPayloadB = payloadOf(billsB.result);

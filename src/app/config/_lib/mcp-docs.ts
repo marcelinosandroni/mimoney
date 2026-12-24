@@ -1,8 +1,9 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 24 tools below are the live MCP surface (10 read + 14 write), including
- * the budget/finance CRUD and the account CRUD. The list is
+ * The 25 tools below are the live MCP surface (11 read + 14 write), including
+ * the budget/finance CRUD, the account CRUD and `export_transactions` (CSV)
+ * from MIMONEY-MCP-05. The list is
  * static on purpose: unit tests pin the tool names and the production URL.
  */
 
@@ -48,6 +49,17 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       to: "2026-12-18",
       direction: "out",
       limit: 50,
+    },
+  },
+  {
+    name: "export_transactions",
+    scope: "read",
+    description:
+      "Exporta os lançamentos do período em CSV pt-BR (ponto e vírgula, UTF-8) com os mesmos filtros do list_transactions — sem limite nem truncamento.",
+    exampleArgs: {
+      from: "2026-12-01",
+      to: "2026-12-18",
+      order: "date_asc",
     },
   },
   {
