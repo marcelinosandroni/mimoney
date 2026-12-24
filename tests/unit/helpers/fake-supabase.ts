@@ -23,7 +23,7 @@ export interface FakeResult {
   error: FakeDbError | null;
 }
 
-type Filter = { col: string; value?: unknown; values?: unknown[] };
+type Filter = { col: string; value?: unknown; values?: unknown[]; negate?: boolean };
 
 const UNIQUE_KEYS: Record<string, string[][]> = {
   mcp_tokens: [["token_hash"], ["id"]],
@@ -42,8 +42,11 @@ const UNIQUE_KEYS: Record<string, string[][]> = {
 function matches(row: Row, filters: Filter[]): boolean {
   return filters.every((filter) => {
     const value = row[filter.col] ?? null;
-    if (filter.values !== undefined) return filter.values.includes(value);
-    return value === (filter.value ?? null);
+    const base =
+      filter.values !== undefined
+        ? filter.values.includes(value)
+        : value === (filter.value ?? null);
+    return filter.negate ? !base : base;
   });
 }
 
@@ -55,6 +58,7 @@ class FakeQuery implements PromiseLike<FakeResult> {
   private upsertOpts: { onConflict?: string; ignoreDuplicates?: boolean } = {};
   private readonly filters: Filter[] = [];
   private orderSpec: { col: string; ascending: boolean } | null = null;
+  private rangeSpec: { from: number; to: number } | null = null;
   private limitN: number | null = null;
   private mode: "many" | "single" | "maybeSingle" = "many";
   private hasSelect = false;
@@ -119,8 +123,22 @@ class FakeQuery implements PromiseLike<FakeResult> {
     return this;
   }
 
+  /** Only `not(col, "is", null)` is supported (used by import external_hash lookup). */
+  not(col: string, operator: string, value: unknown): this {
+    if (operator !== "is") {
+      throw new Error(`fake-supabase: unsupported .not operator "${operator}"`);
+    }
+    this.filters.push({ col, value, negate: true });
+    return this;
+  }
+
   order(col: string, opts?: { ascending?: boolean }): this {
     this.orderSpec = { col, ascending: opts?.ascending !== false };
+    return this;
+  }
+
+  range(from: number, to: number): this {
+    this.rangeSpec = { from, to };
     return this;
   }
 
@@ -194,6 +212,9 @@ class FakeQuery implements PromiseLike<FakeResult> {
       row.status ??= "pending";
       row.created_at ??= new Date().toISOString();
     }
+    if (this.table === "import_batches") {
+      row.created_at ??= new Date().toISOString();
+    }
     return row;
   }
 
@@ -244,6 +265,9 @@ class FakeQuery implements PromiseLike<FakeResult> {
         const bv = String(b[col] ?? "");
         return ascending ? av.localeCompare(bv) : bv.localeCompare(av);
       });
+    }
+    if (this.rangeSpec) {
+      rows = rows.slice(this.rangeSpec.from, this.rangeSpec.to + 1);
     }
     if (this.limitN !== null) rows = rows.slice(0, this.limitN);
     return this.singleResult(rows);

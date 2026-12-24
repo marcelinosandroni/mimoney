@@ -388,6 +388,8 @@ describe("MCP registry — TASK-3.3 read tools", () => {
       "list_bills",
       "get_budget",
       "list_budgets",
+      "list_transfers",
+      "list_import_batches",
     ];
     const names = registeredToolNames();
     for (const name of READ_TOOLS) expect(names).toContain(name);
