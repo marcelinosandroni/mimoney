@@ -528,6 +528,141 @@ describe("MCP multi-tenant isolation (2nd user, real handler + service_role sour
     expect(aRowAfterUpdate?.amount_cents).toBe(1234);
   });
 
+  it("accounts: list/upsert/delete are owner-scoped; B cannot touch A's account", async () => {
+    // A creates an account through MCP
+    const created = await callTool(TOKEN_A, "upsert_account", {
+      name: "Conta MCP A",
+      kind: "bank",
+      opening_cents: 5000,
+      idempotency_key: "owner-a-acc-0001",
+    });
+    expect(created.status).toBe(200);
+    expect(created.result?.isError).toBeFalsy();
+    const createdPayload = payloadOf(created.result);
+    const accountA = createdPayload.account as { id: string };
+    expect(createdPayload.created).toBe(true);
+    expect(
+      tableRows("accounts").some(
+        (row) => row.id === accountA.id && row.owner_id === OWNER_A,
+      ),
+    ).toBe(true);
+
+    // A list_accounts shows the new account with the domain balance
+    const listA = await callTool(TOKEN_A, "list_accounts", { date: "2026-12-24" });
+    expect(listA.result?.isError).toBeFalsy();
+    const rowsA = payloadOf(listA.result).accounts as {
+      id: string;
+      balanceCents: number;
+      bucket: string;
+    }[];
+    expect(rowsA.find((row) => row.id === accountA.id)).toMatchObject({
+      balanceCents: 5000,
+      bucket: "available",
+    });
+    expect(rowsA.some((row) => row.id === "acc-a1")).toBe(true);
+
+    // B list_accounts never sees A's accounts
+    const listB = await callTool(TOKEN_B, "list_accounts", { date: "2026-12-24" });
+    const jsonB = JSON.stringify(payloadOf(listB.result));
+    expect(jsonB).not.toContain("Conta MCP A");
+    expect(jsonB).not.toContain("Caixa A");
+    expect(jsonB).toContain("Carteira B");
+
+    // B cannot edit A's account by id
+    const editB = await callTool(TOKEN_B, "upsert_account", {
+      id: accountA.id,
+      name: "Hackeada por B",
+      kind: "cash",
+      idempotency_key: "owner-b-acc-0001",
+    });
+    expect(editB.result?.isError).toBe(true);
+    expect(tableRows("accounts").find((row) => row.id === accountA.id)?.name).toBe(
+      "Conta MCP A",
+    );
+
+    // B cannot delete A's account
+    const delB = await callTool(TOKEN_B, "delete_account", {
+      account_id: accountA.id,
+      idempotency_key: "owner-b-acc-0002",
+    });
+    expect(delB.result?.isError).toBe(true);
+    expect(
+      tableRows("accounts").some(
+        (row) => row.id === accountA.id && row.owner_id === OWNER_A,
+      ),
+    ).toBe(true);
+
+    // A edits its own account (name + kind + flags + opening)
+    const editA = await callTool(TOKEN_A, "upsert_account", {
+      id: accountA.id,
+      name: "Conta MCP A (editada)",
+      kind: "liquidity",
+      usable: false,
+      outside_balance: true,
+      opening_cents: 8000,
+      idempotency_key: "owner-a-acc-0002",
+    });
+    expect(editA.result?.isError).toBeFalsy();
+    expect(tableRows("accounts").find((row) => row.id === accountA.id)).toMatchObject({
+      owner_id: OWNER_A,
+      name: "Conta MCP A (editada)",
+      kind: "liquidity",
+      usable: false,
+      outside_balance: true,
+      opening_cents: 8000,
+    });
+
+    // A cannot delete an account that has a transaction
+    const txnA = await callTool(TOKEN_A, "create_transaction", {
+      occurred_on: "2026-12-15",
+      account_id: accountA.id,
+      direction: "out",
+      amount_cents: 1000,
+      description: "Compra na conta MCP A",
+      idempotency_key: "owner-a-acc-0003",
+    });
+    expect(txnA.result?.isError).toBeFalsy();
+    const blockedA = await callTool(TOKEN_A, "delete_account", {
+      account_id: accountA.id,
+      idempotency_key: "owner-a-acc-0004",
+    });
+    expect(blockedA.result?.isError).toBe(true);
+    const blockedText = JSON.stringify(blockedA.result);
+    expect(blockedText).toContain("delete_account bloqueado");
+    expect(blockedText).toContain("1 lançamento");
+    expect(
+      tableRows("accounts").some(
+        (row) => row.id === accountA.id && row.owner_id === OWNER_A,
+      ),
+    ).toBe(true);
+
+    // dry_run:true creates nothing
+    const dryA = await callTool(TOKEN_A, "upsert_account", {
+      name: "Conta MCP dry",
+      kind: "cash",
+      opening_cents: 100,
+      dry_run: true,
+      idempotency_key: "owner-a-acc-0005",
+    });
+    expect(dryA.result?.isError).toBeFalsy();
+    expect(payloadOf(dryA.result).dryRun).toBe(true);
+    expect(tableRows("accounts").some((row) => row.name === "Conta MCP dry")).toBe(false);
+
+    // A deletes an empty account
+    const emptyCreate = await callTool(TOKEN_A, "upsert_account", {
+      name: "Conta MCP vazia",
+      kind: "cash",
+      idempotency_key: "owner-a-acc-0006",
+    });
+    const emptyId = (payloadOf(emptyCreate.result).account as { id: string }).id;
+    const delA = await callTool(TOKEN_A, "delete_account", {
+      account_id: emptyId,
+      idempotency_key: "owner-a-acc-0007",
+    });
+    expect(delA.result?.isError).toBeFalsy();
+    expect(tableRows("accounts").some((row) => row.id === emptyId)).toBe(false);
+  });
+
   it("audit_log: each row belongs to the token owner; B's audit view excludes A", async () => {
     const auditRows = tableRows("audit_log");
     expect(auditRows.length).toBeGreaterThan(0);

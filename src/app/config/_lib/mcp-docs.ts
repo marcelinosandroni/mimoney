@@ -1,10 +1,10 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 14 tools below mirror the plan §6.1 table (5 read + 9 write). The list is
- * static on purpose: the docs page documents the full contract even on a build
- * where a subset of handlers is registered, and unit tests pin the tool names
- * and the production URL.
+ * The 18 tools below are the live MCP surface (7 read + 11 write), including
+ * the account CRUD from MIMONEY-MCP-02 and export_transactions (CSV) from
+ * MIMONEY-MCP-05. The list is
+ * static on purpose: unit tests pin the tool names and the production URL.
  */
 
 export const MCP_ENDPOINT_URL = "https://mimoney.marcelinosandroni.com/api/mcp";
@@ -33,6 +33,13 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     exampleArgs: { date: "2026-12-18" },
   },
   {
+    name: "list_accounts",
+    scope: "read",
+    description:
+      "Lista as contas com saldo atual em uma data (padrão hoje) pela regra do get_balance: bucket, kind, usable, abertura e movimentação.",
+    exampleArgs: { date: "2026-12-18" },
+  },
+  {
     name: "list_transactions",
     scope: "read",
     description:
@@ -42,6 +49,17 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       to: "2026-12-18",
       direction: "out",
       limit: 50,
+    },
+  },
+  {
+    name: "export_transactions",
+    scope: "read",
+    description:
+      "Exporta os lançamentos do período em CSV pt-BR (ponto e vírgula, UTF-8) com os mesmos filtros do list_transactions — sem limite nem truncamento.",
+    exampleArgs: {
+      from: "2026-12-01",
+      to: "2026-12-18",
+      order: "date_asc",
     },
   },
   {
@@ -177,6 +195,32 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       dependentes: 2,
       saude: 94000,
       dental: 2121,
+    },
+  },
+  {
+    name: "upsert_account",
+    scope: "write",
+    description:
+      "Cria (sem id) ou edita (com id) uma conta: name único, kind cash|bank|liquidity, usable, outside_balance e opening_cents.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      name: "Caixa principal",
+      kind: "cash",
+      usable: true,
+      outside_balance: false,
+      opening_cents: 50000,
+      dry_run: false,
+    },
+  },
+  {
+    name: "delete_account",
+    scope: "write",
+    description:
+      "Exclui uma conta vazia; recusa com erro de domínio se houver lançamentos ou transferências vinculadas.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      account_id: ACCOUNT_ID_EXAMPLE,
+      dry_run: true,
     },
   },
 ] as const;
