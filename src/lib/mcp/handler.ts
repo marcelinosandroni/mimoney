@@ -1,6 +1,7 @@
 import "server-only";
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { checkRateLimit, MCP_CALL_LIMIT } from "@/lib/server/rate-limit";
 import { authenticateBearer } from "./auth";
 import { findTool } from "./registry";
 import { type McpScope, SCOPE_FORBIDDEN_ERROR_CODE, scopeAllows } from "./scopes";
@@ -25,6 +26,9 @@ import {
  */
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+/** JSON-RPC error code used with HTTP 429 when the per-token budget is spent. */
+export const RATE_LIMITED_ERROR_CODE = -32002;
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 const NO_STORE = { "Cache-Control": "no-store" } as const;
@@ -115,6 +119,22 @@ export async function handleMcpRequest(request: Request): Promise<Response> {
   const auth = await authenticateBearer(request);
   if (!auth.ok) {
     return auth.reason === "unavailable" ? unavailableResponse() : unauthorizedResponse();
+  }
+
+  // P0-4: 120 requests / 60 s per token, checked right after auth so unknown
+  // or revoked tokens never consume a bucket. Window expires on its own
+  // (sliding window) — no cleanup job needed; 429 carries Retry-After.
+  const limit = checkRateLimit(`mcp-call:${auth.token.tokenId}`, MCP_CALL_LIMIT);
+  if (!limit.allowed) {
+    return jsonResponse(
+      jsonRpcError(
+        null,
+        RATE_LIMITED_ERROR_CODE,
+        `Rate limit exceeded: max ${MCP_CALL_LIMIT.limit} requests per ${Math.round(MCP_CALL_LIMIT.windowMs / 1000)}s per token.`,
+      ),
+      429,
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
   }
 
   if (request.method !== "POST") {
