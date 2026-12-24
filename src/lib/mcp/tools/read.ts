@@ -9,7 +9,9 @@
  *
  * Tools (scope `read`):
  *   - get_balance(date?)          -> balance.ts (available + cards + outside)
- *   - list_transactions(from, to, account?, category?, direction?, q?, limit?)
+ *   - list_transactions(from, to, account?, category?, direction?, q?, bill_id?,
+ *                       include_transfers?, order?, limit?)
+ *   - export_transactions(...)    -> same filters, pt-BR CSV, no row cap
  *   - get_realized(from, to)      -> realized.ts + refunds.ts flags
  *   - get_forecast(to?)           -> forecast.ts (salary from payroll.ts)
  *   - list_bills(status?, due_before?)
@@ -183,34 +185,65 @@ function balancePayload(balance: BalanceResult): Record<string, unknown> {
 
 // -------------------------------------------------------- list_transactions
 
+const TransactionFilterShape = {
+  from: z.iso.date().describe("Início do período (inclusive), YYYY-MM-DD."),
+  to: z.iso.date().describe("Fim do período (inclusive), YYYY-MM-DD."),
+  account: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Filtra por conta: id (uuid) ou nome (ex.: 'Caixa', 'VA', 'POD')."),
+  category: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Filtra por categoria: id ou nome (ex.: 'comida', 'animais_galinheiro')."),
+  direction: z
+    .enum(["in", "out"])
+    .optional()
+    .describe("Direção: 'in' = entradas, 'out' = saídas."),
+  q: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("Busca textual (case-insensitive) em descrição e detalhe."),
+  bill_id: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      "Filtra pelo lançamento que pagou esta conta (bills.paid_transaction_id). Conta inexistente ou ainda não paga → lista vazia (ou erro se o id não existir).",
+    ),
+  include_transfers: z
+    .boolean()
+    .optional()
+    .describe(
+      "Inclui pernas de transferência (transferId). Padrão: true (como antes). false remove transferências.",
+    ),
+  order: z
+    .enum(["date_desc", "date_asc"])
+    .optional()
+    .describe(
+      "Ordenação por data: 'date_desc' (padrão, mais recentes primeiro) ou 'date_asc'.",
+    ),
+};
+
+function periodRefinement(value: { from: string; to: string }): boolean {
+  return value.from <= value.to;
+}
+
+const PERIOD_REFINEMENT = {
+  path: ["to"],
+  message: "from deve ser <= to",
+};
+
 const ListTransactionsInput = z
   .object({
-    from: z.iso.date().describe("Início do período (inclusive), YYYY-MM-DD."),
-    to: z.iso.date().describe("Fim do período (inclusive), YYYY-MM-DD."),
-    account: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe("Filtra por conta: id (uuid) ou nome (ex.: 'Caixa', 'VA', 'POD')."),
-    category: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe(
-        "Filtra por categoria: id ou nome (ex.: 'comida', 'animais_galinheiro').",
-      ),
-    direction: z
-      .enum(["in", "out"])
-      .optional()
-      .describe("Direção: 'in' = entradas, 'out' = saídas."),
-    q: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe("Busca textual (case-insensitive) em descrição e detalhe."),
+    ...TransactionFilterShape,
     limit: z
       .number()
       .int()
@@ -220,15 +253,152 @@ const ListTransactionsInput = z
       .describe("Máximo de lançamentos retornados (padrão 100, máximo 500)."),
   })
   .strict()
-  .refine((value) => value.from <= value.to, {
-    path: ["to"],
-    message: "from deve ser <= to",
-  });
+  .refine(periodRefinement, PERIOD_REFINEMENT);
+
+const ExportTransactionsInput = z
+  .object(TransactionFilterShape)
+  .strict()
+  .refine(periodRefinement, PERIOD_REFINEMENT);
+
+type TransactionFilters = {
+  from: string;
+  to: string;
+  account?: string;
+  category?: string;
+  direction?: "in" | "out";
+  q?: string;
+  bill_id?: string;
+  include_transfers?: boolean;
+  order?: "date_desc" | "date_asc";
+};
 
 const DEFAULT_TRANSACTION_LIMIT = 100;
 
 function matchesText(needle: string, ...haystack: (string | null)[]): boolean {
   return haystack.some((value) => (value ?? "").toLowerCase().includes(needle));
+}
+
+/**
+ * Applies the shared `list_transactions` / `export_transactions` filters.
+ * `bill_id` resolves to the bill's `paidTransactionId`; an unknown bill id is
+ * an error (a typo must not look like "no transactions"), an unpaid bill
+ * simply yields zero rows.
+ */
+function filterTransactions(
+  all: readonly SourceTransaction[],
+  bills: readonly Bill[],
+  query: TransactionFilters,
+): SourceTransaction[] {
+  let billPaidTransactionId: string | null | undefined;
+  if (query.bill_id !== undefined) {
+    const bill = bills.find((candidate) => candidate.id === query.bill_id);
+    if (!bill) throw new Error(`conta (bill_id) não encontrada: ${query.bill_id}`);
+    billPaidTransactionId = bill.paidTransactionId;
+  }
+  const accountNeedle = query.account?.toLowerCase();
+  const categoryNeedle = query.category?.toLowerCase();
+  const textNeedle = query.q?.toLowerCase();
+
+  return all
+    .filter((row) => row.occurredOn >= query.from && row.occurredOn <= query.to)
+    .filter((row) => {
+      if (query.direction && row.direction !== query.direction) return false;
+      if (query.include_transfers === false && row.transferId !== null) return false;
+      if (billPaidTransactionId !== undefined && row.id !== billPaidTransactionId) {
+        return false;
+      }
+      if (
+        accountNeedle &&
+        row.accountId !== query.account &&
+        row.accountName.toLowerCase() !== accountNeedle
+      ) {
+        return false;
+      }
+      if (
+        categoryNeedle &&
+        row.categoryId !== query.category &&
+        (row.categoryName ?? "").toLowerCase() !== categoryNeedle
+      ) {
+        return false;
+      }
+      if (textNeedle && !matchesText(textNeedle, row.description, row.detail)) {
+        return false;
+      }
+      return true;
+    });
+}
+
+/** Sorts by date (`date_desc` default, newest first) then id ascending. */
+function sortTransactions(
+  rows: readonly SourceTransaction[],
+  order: "date_desc" | "date_asc" = "date_desc",
+): SourceTransaction[] {
+  return [...rows].sort((a, b) => {
+    if (a.occurredOn !== b.occurredOn) {
+      const cmp = a.occurredOn < b.occurredOn ? -1 : 1;
+      return order === "date_asc" ? cmp : -cmp;
+    }
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** CSV columns (pt-BR headers, `;` delimiter, UTF-8, LF line endings). */
+export const EXPORT_CSV_COLUMNS = [
+  "Data",
+  "Direção",
+  "Conta",
+  "Categoria",
+  "Descrição",
+  "Detalhe",
+  "Valor (BRL)",
+  "Valor (centavos)",
+  "Estorno",
+  "Transferência",
+  "Origem",
+  "ID",
+] as const;
+
+/** `-120,00` style: no thousands separator so spreadsheets parse the number. */
+export function formatBrlPlain(cents: number): string {
+  const sign = cents < 0 ? "-" : "";
+  const abs = Math.abs(cents);
+  return `${sign}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, "0")}`;
+}
+
+function csvField(value: string): string {
+  return /[";\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** Signed cents: `out` negative, `in` positive. */
+function signedCents(row: SourceTransaction): number {
+  return row.direction === "out" ? -row.amountCents : row.amountCents;
+}
+
+/** Renders ledger rows as pt-BR CSV (header + one line per row, no truncation). */
+export function transactionsToCsv(rows: readonly SourceTransaction[]): string {
+  const lines = [EXPORT_CSV_COLUMNS.join(";")];
+  for (const row of rows) {
+    const cents = signedCents(row);
+    lines.push(
+      [
+        row.occurredOn,
+        row.direction === "in" ? "Entrada" : "Saída",
+        row.accountName,
+        row.categoryName ?? "",
+        row.description,
+        row.detail ?? "",
+        formatBrlPlain(cents),
+        String(cents),
+        row.isRefund ? "sim" : "não",
+        row.transferId ?? "",
+        row.source ?? "",
+        row.id,
+      ]
+        .map(csvField)
+        .join(";"),
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 function transactionView(row: SourceTransaction): Record<string, unknown> {
@@ -491,47 +661,22 @@ export function buildReadTools(
     name: "list_transactions",
     title: "Lançamentos do extrato",
     description:
-      "Lista lançamentos do ledger no período [from, to] (inclusive), mais recentes primeiro. Filtros opcionais: account (id ou nome), category (id ou nome), direction ('in'|'out'), q (busca em descrição/detalhe) e limit (padrão 100, máx 500). Inclui estornos (isRefund) e pernas de transferência (transferId) — para totais realize use get_realized. Retorna count, totalCount (após filtros) e hasMore.",
+      "Lista lançamentos do ledger no período [from, to] (inclusive), mais recentes primeiro (order: 'date_desc' padrão | 'date_asc'). Filtros opcionais: account (id ou nome), category (id ou nome), direction ('in'|'out'), q (busca em descrição/detalhe), bill_id (lançamento que pagou a conta), include_transfers (padrão true; false remove pernas de transferência) e limit (padrão 100, máx 500). Inclui estornos (isRefund) e pernas de transferência (transferId) — para totais realize use get_realized. Retorna count, totalCount (após filtros) e hasMore.",
     scope: "read",
     inputSchema: toInputSchema(ListTransactionsInput),
     handler: (input, context) =>
       run("list_transactions", ListTransactionsInput, input, async (query) => {
         const limit = query.limit ?? DEFAULT_TRANSACTION_LIMIT;
-        const all = await source.transactions(context.ownerId);
-        const accountNeedle = query.account?.toLowerCase();
-        const categoryNeedle = query.category?.toLowerCase();
-        const textNeedle = query.q?.toLowerCase();
-
-        const filtered = all
-          .filter((row) => row.occurredOn >= query.from && row.occurredOn <= query.to)
-          .filter((row) => {
-            if (query.direction && row.direction !== query.direction) return false;
-            if (
-              accountNeedle &&
-              row.accountId !== query.account &&
-              row.accountName.toLowerCase() !== accountNeedle
-            ) {
-              return false;
-            }
-            if (
-              categoryNeedle &&
-              row.categoryId !== query.category &&
-              (row.categoryName ?? "").toLowerCase() !== categoryNeedle
-            ) {
-              return false;
-            }
-            if (textNeedle && !matchesText(textNeedle, row.description, row.detail)) {
-              return false;
-            }
-            return true;
-          })
-          .sort((a, b) =>
-            a.occurredOn !== b.occurredOn
-              ? a.occurredOn < b.occurredOn
-                ? 1
-                : -1
-              : a.id.localeCompare(b.id),
-          );
+        const [all, bills] = await Promise.all([
+          source.transactions(context.ownerId),
+          query.bill_id !== undefined
+            ? source.bills(context.ownerId)
+            : Promise.resolve<Bill[]>([]),
+        ]);
+        const filtered = sortTransactions(
+          filterTransactions(all, bills, query),
+          query.order,
+        );
 
         const page = filtered.slice(0, limit);
         return ok({
@@ -541,8 +686,44 @@ export function buildReadTools(
           totalCount: filtered.length,
           hasMore: filtered.length > page.length,
           limit,
+          order: query.order ?? "date_desc",
           transactions: page.map(transactionView),
         });
+      }),
+  };
+
+  const exportTransactions: ToolDefinition = {
+    name: "export_transactions",
+    title: "Exportar extrato (CSV)",
+    description:
+      "Exporta o extrato do período [from, to] (inclusive) em CSV pt-BR (delimitador ';', UTF-8, cabeçalho legível, valores em BRL e em centavos com sinal: saída negativa, entrada positiva). Mesmos filtros de list_transactions: account, category, direction, q, bill_id, include_transfers, order ('date_desc' padrão | 'date_asc') — sem limite de linhas (nunca trunca em 100/500). Retorna o CSV no content text e em structuredContent { from, to, count, filename, mimeType, delimiter, columns, csv }.",
+    scope: "read",
+    inputSchema: toInputSchema(ExportTransactionsInput),
+    handler: (input, context) =>
+      run("export_transactions", ExportTransactionsInput, input, async (query) => {
+        const [all, bills] = await Promise.all([
+          source.transactions(context.ownerId),
+          query.bill_id !== undefined
+            ? source.bills(context.ownerId)
+            : Promise.resolve<Bill[]>([]),
+        ]);
+        const rows = sortTransactions(filterTransactions(all, bills, query), query.order);
+        const csv = transactionsToCsv(rows);
+        const filename = `extrato-${query.from}-a-${query.to}.csv`;
+        return {
+          content: [{ type: "text", text: csv }],
+          structuredContent: {
+            from: query.from,
+            to: query.to,
+            count: rows.length,
+            order: query.order ?? "date_desc",
+            filename,
+            mimeType: "text/csv; charset=utf-8",
+            delimiter: ";",
+            columns: [...EXPORT_CSV_COLUMNS],
+            csv,
+          },
+        };
       }),
   };
 
@@ -625,5 +806,12 @@ export function buildReadTools(
       }),
   };
 
-  return [getBalance, listTransactions, getRealized, getForecast, listBills];
+  return [
+    getBalance,
+    listTransactions,
+    exportTransactions,
+    getRealized,
+    getForecast,
+    listBills,
+  ];
 }
