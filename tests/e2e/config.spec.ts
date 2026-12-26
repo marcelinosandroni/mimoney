@@ -11,9 +11,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * Bloco autenticado com o login real (magic link via service_role trocado em
  * `/auth/callback`), leitura/escrita sob RLS do owner, contra o build de
  * produção e o Supabase real. Critério da task: a página lista contas,
- * categorias, tokens e as 14 tools do MCP (5 read + 9 write); o E2E cria um
+ * categorias, tokens e as 25 tools do MCP (11 read + 14 write); o E2E cria um
  * token read pela UI (valor em claro aparece 1×; o banco guarda só o sha256),
- * chama `/api/mcp` `tools/list` com ele → 200 + as 5 tools read, revoga o
+ * chama `/api/mcp` `tools/list` com ele → 200 + as 11 tools read, revoga o
  * token pela UI e a chamada seguinte com o mesmo Bearer → 401.
  *
  * O token criado é apagado no `finally` (service_role) — nenhum outro estado
@@ -25,10 +25,16 @@ const SCREENSHOT = resolve(ROOT, "docs/screenshots/config.png");
 
 const READ_TOOLS = [
   "get_balance",
+  "list_accounts",
   "list_transactions",
+  "export_transactions",
   "get_realized",
   "get_forecast",
   "list_bills",
+  "get_budget",
+  "list_budgets",
+  "list_transfers",
+  "list_import_batches",
 ];
 const WRITE_TOOLS = [
   "create_transaction",
@@ -38,8 +44,13 @@ const WRITE_TOOLS = [
   "create_transfer",
   "upsert_bill",
   "mark_bill_paid",
+  "delete_bill",
+  "delete_transfer",
+  "upsert_budget",
   "import_extrato",
   "compute_payroll",
+  "upsert_account",
+  "delete_account",
 ];
 const ALL_TOOLS = [...READ_TOOLS, ...WRITE_TOOLS];
 
@@ -205,10 +216,10 @@ test.describe("Config `/config` (TASK-6.4)", () => {
       await expect(page.locator("#contas")).toContainText("Usável no saldo");
       await expect(page.locator("#categorias")).toContainText("Categorias");
 
-      // --- Docs do MCP: as 14 tools (5 read + 9 write) listadas na página.
+      // --- Docs do MCP: as 25 tools (11 read + 14 write) listadas na página.
       const docs = page.locator("#docs");
       await expect(docs).toBeVisible();
-      await expect(docs).toContainText("5 read · 9 write · 14 tools");
+      await expect(docs).toContainText("11 read · 14 write · 25 tools");
       await expect(docs).toContainText("https://mimoney.marcelinosandroni.com/api/mcp");
       const toolLists = docs.locator("ul");
       await expect(toolLists).toHaveCount(2);
@@ -286,7 +297,7 @@ test.describe("Config `/config` (TASK-6.4)", () => {
       await expect(createdRow).toContainText("read");
       await expect(createdRow).toContainText("ativo");
 
-      // --- Chamada real ao /api/mcp com o token novo: 200 e as 5 tools read.
+      // --- Chamada real ao /api/mcp com o token novo: 200 e as 11 tools read.
       const listed = await mcpToolNames(request, base, createdToken);
       expect(listed.status, "tools/list com token ativo").toBe(200);
       expect([...listed.names].sort()).toEqual([...READ_TOOLS].sort());

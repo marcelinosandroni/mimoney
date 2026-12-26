@@ -379,17 +379,23 @@ async function callTool(
 // ------------------------------------------------------------------ registry
 
 describe("MCP registry — TASK-3.3 read tools", () => {
-  it("exposes the 5 read plan tools (scope read) and registers phase-4 write tools", () => {
+  it("exposes the read tools (scope read) and registers write tools", () => {
     const READ_TOOLS = [
       "get_balance",
+      "list_accounts",
       "list_transactions",
+      "export_transactions",
       "get_realized",
       "get_forecast",
       "list_bills",
+      "get_budget",
+      "list_budgets",
+      "list_transfers",
+      "list_import_batches",
     ];
     const names = registeredToolNames();
     for (const name of READ_TOOLS) expect(names).toContain(name);
-    // Scope `read` only sees the 5 read tools; write tools never leak into it.
+    // Scope `read` only sees the read tools; write tools never leak into it.
     expect(listToolsForScope("read").map((tool) => tool.name)).toEqual(READ_TOOLS);
     for (const tool of listToolsForScope("read")) {
       expect(tool.scope).toBe("read");
@@ -567,6 +573,61 @@ describe("list_transactions", () => {
     ).toEqual(["t13"]);
   });
 
+  it("orders date_asc, filters by bill_id and hides transfers with include_transfers=false", async () => {
+    const asc = await callTool(tools, "list_transactions", {
+      ...RANGE,
+      order: "date_asc",
+      limit: 3,
+    });
+    expect(asc.payload.order).toBe("date_asc");
+    expect((asc.payload.transactions as { id: string }[]).map((row) => row.id)).toEqual([
+      "t01",
+      "t02",
+      "t03",
+    ]);
+
+    // default order stays date_desc
+    const desc = await callTool(tools, "list_transactions", RANGE);
+    expect(desc.payload.order).toBe("date_desc");
+
+    // bill_id → the transaction that paid the bill (galinhas-jean.paidTransactionId = t13)
+    const byBill = await callTool(tools, "list_transactions", {
+      ...RANGE,
+      bill_id: "galinhas-jean",
+    });
+    expect(
+      (byBill.payload.transactions as { id: string }[]).map((row) => row.id),
+    ).toEqual(["t13"]);
+
+    // unpaid bill → zero rows
+    const unpaid = await callTool(tools, "list_transactions", {
+      ...RANGE,
+      bill_id: "comida-porco",
+    });
+    expect(unpaid.payload.totalCount).toBe(0);
+
+    // unknown bill id → error (no silent empty)
+    const unknown = await callTool(tools, "list_transactions", {
+      ...RANGE,
+      bill_id: "nao-existe",
+    });
+    expect(unknown.result.isError).toBe(true);
+
+    // default includes the 4 transfer legs in the period (t09..t12)
+    const withTransfers = await callTool(tools, "list_transactions", RANGE);
+    expect(withTransfers.payload.totalCount).toBe(13);
+    const noTransfers = await callTool(tools, "list_transactions", {
+      ...RANGE,
+      include_transfers: false,
+    });
+    expect(noTransfers.payload.totalCount).toBe(9);
+    expect(
+      (noTransfers.payload.transactions as { transferId: string | null }[]).every(
+        (row) => row.transferId === null,
+      ),
+    ).toBe(true);
+  });
+
   it("rejects missing period, reversed period and invalid direction", async () => {
     expect(
       (await callTool(tools, "list_transactions", { from: "2026-12-01" })).result.isError,
@@ -583,6 +644,136 @@ describe("list_transactions", () => {
       (await callTool(tools, "list_transactions", { ...RANGE, direction: "sideways" }))
         .result.isError,
     ).toBe(true);
+  });
+});
+
+// ---------------------------------------------------- export_transactions
+
+describe("export_transactions", () => {
+  const RANGE = { from: "2026-12-01", to: "2026-12-18" };
+
+  async function callExport(input: unknown) {
+    const tool = tools.find((candidate) => candidate.name === "export_transactions");
+    if (!tool) throw new Error("export_transactions not found");
+    const result = await tool.handler(input, CONTEXT);
+    const first = result.content[0];
+    if (first?.type !== "text") throw new Error("expected text content");
+    return { result, csv: first.text, payload: result.structuredContent ?? {} };
+  }
+
+  function csvLines(csv: string): string[] {
+    return csv.trimEnd().split("\n");
+  }
+
+  it("returns pt-BR CSV with header + N lines matching list_transactions count", async () => {
+    const listed = await callTool(tools, "list_transactions", { ...RANGE, limit: 500 });
+    const { result, csv, payload } = await callExport(RANGE);
+    expect(result.isError).toBeFalsy();
+
+    const lines = csvLines(csv);
+    expect(lines[0]).toBe(
+      "Data;Direção;Conta;Categoria;Descrição;Detalhe;Valor (BRL);Valor (centavos);Estorno;Transferência;Origem;ID",
+    );
+    expect(lines.length - 1).toBe(listed.payload.totalCount);
+    expect(payload.count).toBe(listed.payload.totalCount);
+    expect(payload.filename).toBe("extrato-2026-12-01-a-2026-12-18.csv");
+    expect(payload.delimiter).toBe(";");
+    expect(payload.csv).toBe(csv);
+
+    // date_desc default: first data row is on the newest day (2026-12-18, t11..t13)
+    const firstRow = lines.at(1)?.split(";") ?? [];
+    expect(firstRow[0]).toBe("2026-12-18");
+    expect(firstRow[11]).toBe("t11");
+
+    // t02: out 12000 on Caixa / comida → signed BRL and cents
+    const t02 = lines.find((line) => line.endsWith(";t02"));
+    expect(t02).toBe(
+      "2026-12-02;Saída;Caixa;comida;Mercado;;-120,00;-12000;não;;csv_import;t02",
+    );
+
+    // t01: in 500000 → positive
+    const t01 = lines.find((line) => line.endsWith(";t01"));
+    expect(t01).toBe(
+      "2026-12-01;Entrada;Caixa;salario_vale;Salário;;5000,00;500000;não;;csv_import;t01",
+    );
+  });
+
+  it("applies the same filters/order as list_transactions", async () => {
+    const filter = {
+      ...RANGE,
+      direction: "out" as const,
+      account: "caixa",
+      include_transfers: false,
+    };
+    const listed = await callTool(tools, "list_transactions", { ...filter, limit: 500 });
+    const { csv, payload } = await callExport(filter);
+    expect(payload.count).toBe(listed.payload.totalCount);
+    expect(csvLines(csv).length - 1).toBe(listed.payload.totalCount);
+    const ids = csvLines(csv)
+      .slice(1)
+      .map((line) => line.split(";").pop());
+    expect(ids).toEqual(
+      (listed.payload.transactions as { id: string }[]).map((row) => row.id),
+    );
+
+    const asc = await callExport({ ...RANGE, order: "date_asc" });
+    expect(csvLines(asc.csv).at(1)?.split(";")[11]).toBe("t01");
+  });
+
+  it("does not truncate at 100/500 rows", async () => {
+    const many: SourceTransaction[] = Array.from({ length: 600 }, (_, index) =>
+      tx({
+        id: `x${String(index + 1).padStart(3, "0")}`,
+        occurredOn: "2026-12-10",
+        accountId: "caixa",
+        direction: "out",
+        amountCents: 100 + index,
+        description: `Linha ${index + 1}`,
+      }),
+    );
+    const bigTools = buildReadTools(fixtureSource({ transactions: async () => many }), {
+      today: () => "2026-12-18",
+    });
+    const tool = bigTools.find((candidate) => candidate.name === "export_transactions");
+    if (!tool) throw new Error("export_transactions not found");
+    const result = await tool.handler(RANGE, CONTEXT);
+    const text = result.content[0];
+    if (text?.type !== "text") throw new Error("expected text content");
+    expect(csvLines(text.text).length - 1).toBe(600);
+    expect(result.structuredContent?.count).toBe(600);
+  });
+
+  it("quotes fields with delimiter, quotes or newlines and rejects bad input", async () => {
+    const weird: SourceTransaction[] = [
+      tx({
+        id: "w1",
+        occurredOn: "2026-12-10",
+        accountId: "caixa",
+        direction: "out",
+        amountCents: 1_234,
+        description: 'Compra; "promo"',
+        detail: "linha1\nlinha2",
+      }),
+    ];
+    const weirdTools = buildReadTools(
+      fixtureSource({ transactions: async () => weird }),
+      { today: () => "2026-12-18" },
+    );
+    const tool = weirdTools.find((candidate) => candidate.name === "export_transactions");
+    if (!tool) throw new Error("export_transactions not found");
+    const result = await tool.handler(RANGE, CONTEXT);
+    const text = result.content[0];
+    if (text?.type !== "text") throw new Error("expected text content");
+    expect(text.text).toContain('"Compra; ""promo"""');
+    expect(text.text).toContain('"linha1\nlinha2"');
+
+    const reversed = await tool.handler(
+      { from: "2026-12-18", to: "2026-12-01" },
+      CONTEXT,
+    );
+    expect(reversed.isError).toBe(true);
+    const unknown = await tool.handler({ ...RANGE, bill_id: "nao-existe" }, CONTEXT);
+    expect(unknown.isError).toBe(true);
   });
 });
 

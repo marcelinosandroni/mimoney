@@ -57,6 +57,16 @@ jobs:
     # the worker host. The worker opens the PR and stops; ci-watcher watches it.
     runs-on: ubuntu-latest
     needs: quality
+    # Every ref shares the SAME live Supabase row set (golden numbers + owner
+    # magic link). The workflow-level concurrency group is per-ref, so a PR and
+    # a push to develop ran E2E at once: mutating specs (lancamentos,
+    # contas-pagar, estorno, importar) moved the C6 balance while the other run
+    # was asserting the read-only goldens (dashboard/contas/assistant), and a
+    # second `generateLink` invalidated the first magic link (`link-invalido`).
+    # One global queue for the e2e job — never cancel, just wait.
+    concurrency:
+      group: e2e-live-supabase
+      cancel-in-progress: false
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}

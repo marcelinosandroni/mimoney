@@ -9,7 +9,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  *
  * Bloco autenticado com o mesmo login real do dashboard: magic link via
  * service_role trocado em `/auth/callback`, leitura sob RLS do owner.
- * Critério da task: lista os 37 itens agrupados por status e ordenados por
+ * Critério da task: lista os 41 itens agrupados por status e ordenados por
  * prioridade, filtro `?status=` e painel fora do caixa (§3.8) que nunca entra
  * no saldo nem nos KPIs (dashboard e previsão seguem os golden numbers).
  */
@@ -17,7 +17,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SCREENSHOT = resolve(ROOT, "docs/screenshots/contas.png");
 
-const TOTAL_BILLS = 37;
+const TOTAL_BILLS = 41;
 
 function loadEnv(): { url: string; serviceKey: string; email: string } | null {
   const file = resolve(ROOT, ".env.local");
@@ -67,7 +67,7 @@ function billRowsIn(page: Page, status: string) {
 }
 
 test.describe("Contas `/contas` (TASK-6.1)", () => {
-  test("lista os 37 itens por status/prioridade e isola o fora do caixa dos KPIs", async ({
+  test("lista os 41 itens por status/prioridade e isola o fora do caixa dos KPIs", async ({
     page,
     baseURL,
   }) => {
@@ -90,12 +90,12 @@ test.describe("Contas `/contas` (TASK-6.1)", () => {
       timeout: 30_000,
     });
 
-    // 37 itens, todos em grupos de status (nenhuma bill some nem duplica).
-    await expect(page.getByText("37 títulos agrupados por status")).toBeVisible();
+    // 41 itens, todos em grupos de status (nenhuma bill some nem duplica).
+    await expect(page.getByText("41 títulos agrupados por status")).toBeVisible();
     const rows = page.locator("section[data-status] ul > li");
     await expect(rows).toHaveCount(TOTAL_BILLS);
 
-    // Os 7 status aparecem como grupos; soma dos grupos = 37.
+    // Os 7 status aparecem como grupos; soma dos grupos = 41.
     const statuses = [
       "aberto",
       "a_renegociar",
@@ -113,7 +113,7 @@ test.describe("Contas `/contas` (TASK-6.1)", () => {
     }
     await expect(page.locator("section[data-status]")).toHaveCount(statuses.length);
 
-    // Cada bill do banco aparece exatamente uma vez na lista (37 linhas, 37 bills).
+    // Cada bill do banco aparece exatamente uma vez na lista (41 linhas, 41 bills).
     const dbBills = await admin.from("bills").select("id, description");
     expect(dbBills.error).toBeNull();
     const dbRows = dbBills.data ?? [];
@@ -156,12 +156,12 @@ test.describe("Contas `/contas` (TASK-6.1)", () => {
     );
     expect(p1Texts.some((text) => text.includes("vence 15/01/2027"))).toBe(true);
 
-    // Filtro por status via `?status=retido`: 2 de 37, só o grupo retido.
+    // Filtro por status via `?status=retido`: 2 de 41, só o grupo retido.
     const nav = page.getByRole("navigation", { name: "Filtrar contas por status" });
     await nav.getByRole("link", { name: /^Retido/ }).click();
     await expect(page).toHaveURL(/\/contas\?status=retido/);
     await expect(page.getByRole("heading", { name: /Status: Retido/ })).toBeVisible();
-    await expect(page.getByText("2 de 37 títulos")).toBeVisible();
+    await expect(page.getByText("2 de 41 títulos")).toBeVisible();
     await expect(page.locator("section[data-status]")).toHaveCount(1);
     await expect(page.locator("section[data-status]")).toHaveAttribute(
       "data-status",

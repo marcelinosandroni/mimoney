@@ -13,7 +13,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * status e, para conta `monthly`, cria o vencimento do mês seguinte.
  *
  * Fixtures próprias (`e2e-*`, vencimento em 2027-01, fora da previsão até
- * 31/12) são inseridas via service_role e removidas no `finally` — os 37
+ * 31/12) são inseridas via service_role e removidas no `finally` — os 41
  * títulos e os golden numbers do banco ficam intactos ao final.
  */
 
@@ -460,8 +460,8 @@ test.describe("Pagar/receber `/contas` (TASK-6.2)", () => {
       await clearFixtures(admin);
     }
 
-    // Banco volta aos 37 títulos e sem resíduo de transação/recorrência e2e.
-    expect(await countBillsLike(admin, "%")).toBe(37);
+    // Banco volta aos 41 títulos e sem resíduo de transação/recorrência e2e.
+    expect(await countBillsLike(admin, "%")).toBe(41);
     expect(await countBillsLike(admin, "e2e-%")).toBe(0);
     const residual = await admin
       .from("transactions")

@@ -265,5 +265,16 @@ export function createSupabaseBillWriteSource(
       if (error) throw dbError("link refund", error);
       if (!data) throw new Error(`estorno ${refundId} não encontrado para parear`);
     },
+
+    async deleteBill(ownerId, billId) {
+      const { data, error } = await client
+        .from("bills")
+        .delete()
+        .eq("owner_id", ownerId)
+        .eq("id", billId)
+        .select("id");
+      if (error) throw dbError("delete bill", error);
+      return (data ?? []).length > 0;
+    },
   };
 }

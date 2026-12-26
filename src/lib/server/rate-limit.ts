@@ -27,6 +27,12 @@ export const TOKEN_MUTATION_LIMIT: RateLimitOptions = {
   windowMs: 5 * 60_000,
 };
 
+/** 120 MCP requests per token every 60 seconds (`/api/mcp`, P0-4). */
+export const MCP_CALL_LIMIT: RateLimitOptions = {
+  limit: 120,
+  windowMs: 60_000,
+};
+
 const MAX_BUCKETS = 1000;
 
 const buckets = new Map<string, number[]>();

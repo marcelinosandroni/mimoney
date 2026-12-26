@@ -1,10 +1,10 @@
 /**
  * MCP documentation shown on `/config` (TASK-6.4, plan §6).
  *
- * The 14 tools below mirror the plan §6.1 table (5 read + 9 write). The list is
- * static on purpose: the docs page documents the full contract even on a build
- * where a subset of handlers is registered, and unit tests pin the tool names
- * and the production URL.
+ * The 25 tools below are the live MCP surface (11 read + 14 write), including
+ * the budget/finance CRUD, the account CRUD and `export_transactions` (CSV)
+ * from MIMONEY-MCP-05. The list is
+ * static on purpose: unit tests pin the tool names and the production URL.
  */
 
 export const MCP_ENDPOINT_URL = "https://mimoney.marcelinosandroni.com/api/mcp";
@@ -33,6 +33,13 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     exampleArgs: { date: "2026-12-18" },
   },
   {
+    name: "list_accounts",
+    scope: "read",
+    description:
+      "Lista as contas com saldo atual em uma data (padrão hoje) pela regra do get_balance: bucket, kind, usable, abertura e movimentação.",
+    exampleArgs: { date: "2026-12-18" },
+  },
+  {
     name: "list_transactions",
     scope: "read",
     description:
@@ -42,6 +49,17 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       to: "2026-12-18",
       direction: "out",
       limit: 50,
+    },
+  },
+  {
+    name: "export_transactions",
+    scope: "read",
+    description:
+      "Exporta os lançamentos do período em CSV pt-BR (ponto e vírgula, UTF-8) com os mesmos filtros do list_transactions — sem limite nem truncamento.",
+    exampleArgs: {
+      from: "2026-12-01",
+      to: "2026-12-18",
+      order: "date_asc",
     },
   },
   {
@@ -63,6 +81,34 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     scope: "read",
     description: "Lista contas/dívidas com filtros de status e vencimento.",
     exampleArgs: { status: "aberto", due_before: "2026-12-31" },
+  },
+  {
+    name: "get_budget",
+    scope: "read",
+    description:
+      "Consulta um orçamento mensal por id ou por mês + categoria (null = geral), sempre do dono do token.",
+    exampleArgs: { month: "2026-12", category_id: null },
+  },
+  {
+    name: "list_budgets",
+    scope: "read",
+    description:
+      "Lista os orçamentos mensais do dono, filtrando por mês e categoria (null = só o geral).",
+    exampleArgs: { month: "2026-12" },
+  },
+  {
+    name: "list_transfers",
+    scope: "read",
+    description:
+      "Lista transferências do dono no período, com as duas pernas, contas de origem/destino e tipo.",
+    exampleArgs: { from: "2026-12-01", to: "2026-12-31", limit: 50 },
+  },
+  {
+    name: "list_import_batches",
+    scope: "read",
+    description:
+      "Lista lotes de importação (caixa/alelo) com linhas, duplicatas, erros e status de conciliação.",
+    exampleArgs: { kind: "caixa", limit: 20 },
   },
   {
     name: "create_transaction",
@@ -154,6 +200,41 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
     },
   },
   {
+    name: "delete_bill",
+    scope: "write",
+    description:
+      "Exclui uma conta/dívida não paga; recusa conta paga com lançamento vinculado e aceita dry_run.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      bill_id: "conta-exemplo",
+      dry_run: true,
+    },
+  },
+  {
+    name: "delete_transfer",
+    scope: "write",
+    description:
+      "Exclui a transferência e as duas pernas do livro-caixa de forma atômica, devolvendo o saldo.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      transfer_id: "00000000-0000-4000-8000-000000000006",
+      dry_run: true,
+    },
+  },
+  {
+    name: "upsert_budget",
+    scope: "write",
+    description:
+      "Cria ou atualiza um orçamento mensal por mês + categoria (null = geral), sem duplicar a chave.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0012",
+      category_id: null,
+      month: "2026-12",
+      amount_cents: 150000,
+      note: "Orçamento geral",
+    },
+  },
+  {
     name: "import_extrato",
     scope: "write",
     description:
@@ -177,6 +258,32 @@ export const MCP_DOCS_TOOLS: readonly McpDocTool[] = [
       dependentes: 2,
       saude: 94000,
       dental: 2121,
+    },
+  },
+  {
+    name: "upsert_account",
+    scope: "write",
+    description:
+      "Cria (sem id) ou edita (com id) uma conta: name único, kind cash|bank|liquidity, usable, outside_balance e opening_cents.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0010",
+      name: "Caixa principal",
+      kind: "cash",
+      usable: true,
+      outside_balance: false,
+      opening_cents: 50000,
+      dry_run: false,
+    },
+  },
+  {
+    name: "delete_account",
+    scope: "write",
+    description:
+      "Exclui uma conta vazia; recusa com erro de domínio se houver lançamentos ou transferências vinculadas.",
+    exampleArgs: {
+      idempotency_key: "exemplo-0011",
+      account_id: ACCOUNT_ID_EXAMPLE,
+      dry_run: true,
     },
   },
 ] as const;
