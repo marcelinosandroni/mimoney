@@ -26,7 +26,7 @@ const FIXTURES = resolve(ROOT, "tests/fixtures/financeiro");
 const SCREENSHOT = resolve(ROOT, "docs/screenshots/importar.png");
 
 const GALINHAS_BILL_ID = "galinhas-jean";
-const TOTAL_BILLS = 37;
+const TOTAL_BILLS = 41;
 
 function loadEnv(): { url: string; serviceKey: string; email: string } | null {
   const file = resolve(ROOT, ".env.local");
@@ -105,7 +105,7 @@ async function billRow(admin: Admin) {
 }
 
 async function countBills(admin: Admin): Promise<number> {
-  // Only the 37 golden bills count. Another ref's concurrent Playwright run
+  // Only the 41 golden bills count. Another ref's concurrent Playwright run
   // (see the e2e concurrency queue in ci.yml) can seed/settle `e2e-*`
   // fixtures in the shared Supabase in the middle of this spec; those are
   // not part of the golden baseline this assertion protects.
@@ -348,7 +348,7 @@ test.describe("Importar `/importar` (TASK-6.3)", () => {
       await restore();
     }
 
-    // Estado restaurado: 37 bills, galinhas paga vinculada à mesma saída, sem
+    // Estado restaurado: 41 bills, galinhas paga vinculada à mesma saída, sem
     // transações novas nem lotes de teste.
     const finalBill = await billRow(admin);
     expect(finalBill.status).toBe(originalBill.status);
